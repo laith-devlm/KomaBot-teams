@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isGeneratedPackage, planBuild, templateSlugs } from "./lib/build.mjs";
+import { legacyHits } from "./lib/legacy.mjs";
 
 const slugsOnDisk = (root) => templateSlugs(root);
 
@@ -26,6 +27,9 @@ export function validate(root) {
   // The maintainer registry must exist in the real library, and every template is either official or community.
   if (slugsOnDisk(root).length && !plan.registry.present.official) errors.push("registry/official.json is missing");
   if (slugsOnDisk(root).length && !plan.registry.present.revoked) errors.push("registry/revoked.json is missing");
+  if (slugsOnDisk(root).length && !plan.registry.present.releases) errors.push("registry/releases.json is missing; run `npm run catalog`");
+  // Identifiers of the earlier format, anywhere in the tree: names, text, JSON and binary files, generated outputs.
+  for (const hit of legacyHits(root)) errors.push(hit + ": contains an identifier of the earlier format");
 
   const teamsDir = join(root, "teams");
   if (existsSync(teamsDir)) {
