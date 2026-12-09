@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
 
+# Read-only token everywhere. No job uses secrets, and pull requests run with pull_request (never
+# pull_request_target), so code from a fork never sees a write token.
 permissions:
   contents: read
 
@@ -14,18 +16,59 @@ concurrency:
 
 jobs:
   validate:
+    name: validate
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Build check, validation and output check
         run: npm test
       - name: Test the scripts
         run: npm run test:scripts
+
+  # A pull request is checked by the base branch's own scripts, so it can't weaken the checks it is judged by.
+  pr-guard:
+    name: pr-guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the base branch (trusted scripts)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Check out the pull request (untrusted content)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: base/package-lock.json
+      - name: Install the base branch's dependencies
+        working-directory: base
+        run: npm ci --ignore-scripts
+      - name: Check which files the pull request changes
+        id: scope
+        env:
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node base/scripts/check-pr-scope.mjs --head pr --base-ref "$BASE_SHA" --author "$PR_AUTHOR"
+      - name: Validate the pull request with the base branch's scripts
+        if: steps.scope.outputs.maintainer != 'true'
+        run: |
+          node base/scripts/build-catalog.mjs --check --root pr
+          node base/scripts/validate.mjs --root pr
+          node base/scripts/check-outputs.mjs --root pr
