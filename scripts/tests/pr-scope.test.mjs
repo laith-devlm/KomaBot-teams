@@ -84,9 +84,19 @@ describe("the CI workflow", () => {
     assert.match(workflow, /node base\/scripts\/check-outputs\.mjs --root pr/);
     assert.match(workflow, /PR_AUTHOR: \$\{\{ github\.event\.pull_request\.user\.login \}\}/);
   });
+  it("treats the pull request checkout as data: no credentials, no install, no scripts from it", () => {
+    const code = workflow.split("\n").filter((line) => !line.trim().startsWith("#")).join("\n");
+    const checkouts = code.split("actions/checkout@").length - 1;
+    assert.equal((code.match(/persist-credentials: false/g) ?? []).length, checkouts);
+    for (const line of code.split("\n").filter((l) => /\bnpm (ci|install|i)\b/.test(l))) assert.match(line, /npm ci --ignore-scripts$/, line);
+    const guard = code.slice(code.indexOf("pr-guard:"));
+    assert.match(guard, /working-directory: base\n\s+run: npm ci --ignore-scripts/);
+    assert.doesNotMatch(guard, /node pr\/|--prefix pr|cd pr\b|npm (test|run)/);
+    assert.match(guard, /cache-dependency-path: base\/package-lock\.json/);
+  });
   it("has CODEOWNERS covering the sensitive paths", () => {
     const owners = readFileSync(join(REPO, ".github/CODEOWNERS"), "utf8");
-    for (const path of ["*", "/scripts/", "/schema/", "/registry/", "/.github/", "/package.json", "/package-lock.json", "/LICENSE", "/NOTICE", "/catalog.json", "/packages/"]) {
+    for (const path of ["*", "/scripts/", "/schema/", "/registry/", "/.github/", "/package.json", "/package-lock.json", "/LICENSE", "/NOTICE", "/catalog.json", "/packages/", "/.gitattributes"]) {
       assert.match(owners, new RegExp("^" + path.replace(/[.*/]/g, (c) => "\\" + c) + " @laith-devlm$", "m"), path);
     }
   });

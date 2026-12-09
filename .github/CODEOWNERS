@@ -7,6 +7,7 @@
 /schema/ @laith-devlm
 /registry/ @laith-devlm
 /.github/ @laith-devlm
+/.gitattributes @laith-devlm
 /package.json @laith-devlm
 /package-lock.json @laith-devlm
 /LICENSE @laith-devlm

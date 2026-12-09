@@ -34,6 +34,10 @@ jobs:
         run: npm run test:scripts
 
   # A pull request is checked by the base branch's own scripts, so it can't weaken the checks it is judged by.
+  # Limit: on pull_request GitHub runs the pull request's copy of THIS file, so a pull request can rewrite this job.
+  # check-pr-scope.mjs flags any change to .github/ by a non-maintainer, but only a ruleset that requires this check
+  # and a Code Owners review makes that binding (docs/ROADMAP-SECURITY.md, section 1).
+  # The pull request checkout is data: nothing from it is installed, imported or run.
   pr-guard:
     name: pr-guard
     if: github.event_name == 'pull_request'
@@ -60,7 +64,7 @@ jobs:
       - name: Install the base branch's dependencies
         working-directory: base
         run: npm ci --ignore-scripts
-      - name: Check which files the pull request changes
+      - name: Check scope, protected files (byte by byte against base), versions and the release ledger
         id: scope
         env:
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
