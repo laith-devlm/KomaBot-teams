@@ -82,6 +82,12 @@ describe("building templates", () => {
     assert.deepEqual(desk.requires.apps, ["GitHub", "Linear"]);
     assert.equal(desk.avatars[0].picture, "teams/sample-desk/avatars/lead.png");
     assert.equal(desk.kind, "department");
+    assert.equal(desk.version, "1.2.0");
+    assert.equal(desk.tier, "community");
+    assert.equal(desk.featured, undefined);
+    assert.deepEqual(desk.author, { name: "Test Author" });
+    assert.match(desk.sha256.package, /^[0-9a-f]{64}$/);
+    assert.match(desk.sha256.manifest, /^[0-9a-f]{64}$/);
   });
   it("keeps a hand-written README and removes playbooks of deleted folders", () => {
     write(root, "teams/sample-helper/README.md", "# Mine\n");
@@ -120,23 +126,19 @@ describe("template folder rules", () => {
   it("rejects a skill whose name doesn't match its folder", () => fails((r) => { addDesk(r, "bad"); write(r, "teams/bad/skills/plan-work/SKILL.md", skill("other")); }, /name must be plan-work/));
   it("rejects a picture that isn't one", () => fails((r) => { addDesk(r, "bad"); write(r, "teams/bad/avatars/lead.png", "not a picture at all"); }, /isn't a PNG picture/));
   it("rejects a hand-written playbook with a template's name", () => fails((r) => { addHelper(r, "bad"); write(r, "packages/bad.md", "---\nkomabot: 1\n---\n"); }, /hand-written/));
-  it("warns, but still builds, when a bot uses more than 20 skills in all", () => {
+  it("refuses to build, rather than drop skills, when a template uses more than 20 in all", () => {
     const root = tempRepo();
     const names = Array.from({ length: 21 }, (_, i) => `skill-${i + 1}`);
-    writeTemplate(root, "many", "team.md", { komabot: 2, name: "Many", tagline: "Lots of skills.", agents: [{ key: "a", name: "A", skills: names.slice(0, 20) }, { key: "b", name: "B", skills: names.slice(20) }] }, "",
+    writeTemplate(root, "many", "team.md", { komabot: 2, name: "Many", tagline: "Lots of skills.", release: "1.0.0", author: { name: "A" }, agents: [{ key: "a", name: "A", skills: names.slice(0, 20) }, { key: "b", name: "B", skills: names.slice(20) }] }, "",
       Object.fromEntries(names.map((n) => [`skills/${n}/SKILL.md`, skill(n)])));
     const result = build(root);
-    assert.deepEqual(result.errors, []);
-    assert.ok(result.warnings.some((w) => /without their instructions/.test(w)));
-    const meta = frontmatter(read(root, "packages/many.md"));
-    assert.equal(meta.skills, undefined);
-    assert.equal(meta.agents[0].skills, undefined);
-    assert.deepEqual(checkRepository(root).problems, []);
+    assert.ok(result.errors.some((e) => /uses 21 skills/.test(e)), JSON.stringify(result.errors));
+    assert.equal(existsSync(join(root, "packages/many.md")), false);
   });
   it("uses a body that already has every section", () => {
     const root = tempRepo();
     const sections = ["Activation", "Mission", "Outcomes", "Connections", "Team", "Chief of Staff", "Completion rule"].map((s) => `## ${s}\n\nText.\n`).join("\n");
-    writeTemplate(root, "own-body", "bot.md", { komabot: 2, name: "Own", tagline: "Own body.", agents: [{ key: "a", name: "A" }] }, `# Own\n\n${sections}`, {});
+    writeTemplate(root, "own-body", "bot.md", { komabot: 2, name: "Own", tagline: "Own body.", release: "1.0.0", author: { name: "Own" }, agents: [{ key: "a", name: "A" }] }, `# Own\n\n${sections}`, {});
     build(root);
     assert.match(read(root, "packages/own-body.md"), /## Completion rule\n\nText\./);
     assert.deepEqual(checkRepository(root).problems, []);
@@ -144,7 +146,7 @@ describe("template folder rules", () => {
 });
 
 describe("output checks", () => {
-  const entry = (n) => ({ slug: `team-${n}`, name: "T", summary: "S", category: "C", members: 1, skills: [], manifest: `teams/team-${n}/team.komateam.json`, readme: `teams/team-${n}/README.md`, requires: { apps: [] } });
+  const entry = (n) => ({ slug: `team-${n}`, version: "1.0.0", tier: "community", author: { name: "A" }, package: `packages/team-${n}.md`, sha256: { package: "0".repeat(64), manifest: "1".repeat(64) }, name: "T", summary: "S", category: "C", members: 1, skills: [], manifest: `teams/team-${n}/team.komateam.json`, readme: `teams/team-${n}/README.md`, requires: { apps: [] } });
   const catalog = (teams) => JSON.stringify({ format: "komabot.catalog", version: 1, teams });
   it("accepts 100 teams and refuses 101", () => {
     assert.deepEqual(catalogProblems(catalog(Array.from({ length: 100 }, (_, i) => entry(i)))).filter((p) => !p.startsWith("warning")), []);

@@ -7,7 +7,14 @@ export function tempRepo() {
   const root = mkdtempSync(join(tmpdir(), "komabot-teams-"));
   write(root, "catalog.json", `${JSON.stringify({ format: "komabot.catalog", version: 1, teams: [] }, null, 2)}\n`);
   mkdirSync(join(root, "packages"), { recursive: true });
+  setRegistry(root);
   return root;
+}
+
+/** Writes registry/official.json and registry/revoked.json. */
+export function setRegistry(root, { maintainers = ["laith-devlm"], official = [], featured = [], revoked = [] } = {}) {
+  write(root, "registry/official.json", `${JSON.stringify({ format: "komabot.registry", version: 1, maintainers, official, featured }, null, 2)}\n`);
+  write(root, "registry/revoked.json", `${JSON.stringify({ format: "komabot.revoked", version: 1, revoked }, null, 2)}\n`);
 }
 
 export function write(root, path, content) {
@@ -51,7 +58,7 @@ export function addDesk(root, slug = "sample-desk", overrides = {}) {
 
 export function addHelper(root, slug = "sample-helper", overrides = {}) {
   const meta = {
-    komabot: 2, name: "Sample Helper", tagline: "A single helper bot.",
+    komabot: 2, name: "Sample Helper", tagline: "A single helper bot.", release: "1.0.0", author: { name: "Test Helper", github: "test-helper" },
     agents: [{ key: "helper", name: "Helper", appearance: { color: "green" } }], ...overrides,
   };
   return writeTemplate(root, slug, "bot.md", meta, "# Sample Helper\n", {});
