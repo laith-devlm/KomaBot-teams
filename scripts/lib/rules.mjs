@@ -33,7 +33,7 @@ export const RESERVED_FIELDS = ["featured", "official", "verified", "tier", "pub
 /** Author names that claim to be the project itself. Only templates listed as official may use them. */
 export const RESERVED_AUTHOR = /koma\s*-?\s*bot|\bkoma\b/i;
 /** Where maintainers list official and featured templates, and revoked releases. */
-export const REGISTRY_FILES = { official: "registry/official.json", revoked: "registry/revoked.json" };
+export const REGISTRY_FILES = { official: "registry/official.json", revoked: "registry/revoked.json", releases: "registry/releases.json" };
 export const PICTURE_PATH = /^avatars\/[a-z0-9][a-z0-9_-]{0,63}\.(?:webp|png|jpg)$/;
 
 export const REQUIRED_SECTIONS = [

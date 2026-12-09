@@ -11,8 +11,9 @@ export function tempRepo() {
   return root;
 }
 
-/** Writes registry/official.json and registry/revoked.json. */
-export function setRegistry(root, { maintainers = ["laith-devlm"], official = [], featured = [], revoked = [] } = {}) {
+/** Writes registry/official.json, registry/revoked.json and registry/releases.json. */
+export function setRegistry(root, { maintainers = ["laith-devlm"], official = [], featured = [], revoked = [], releases = [] } = {}) {
+  write(root, "registry/releases.json", `${JSON.stringify({ format: "komabot.releases", version: 1, releases }, null, 2)}\n`);
   write(root, "registry/official.json", `${JSON.stringify({ format: "komabot.registry", version: 1, maintainers, official, featured }, null, 2)}\n`);
   write(root, "registry/revoked.json", `${JSON.stringify({ format: "komabot.revoked", version: 1, revoked }, null, 2)}\n`);
 }

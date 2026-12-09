@@ -151,7 +151,7 @@ export function readmeText(folder) {
  * `sha256` holds the hex SHA-256 of the generated package and team file, so a reader can check that what it
  * installs is byte for byte what was reviewed at the commit it fetched.
  */
-export function catalogEntry(folder, { tier, featured, sha256 }) {
+export function catalogEntry(folder, { tier, featured, sha256, pictures = {} }) {
   const { def, slug } = folder;
   return {
     slug, version: def.release, tier, ...(featured ? { featured: true } : {}),
@@ -167,7 +167,7 @@ export function catalogEntry(folder, { tier, featured, sha256 }) {
       key: agent.key, name: agent.name, color: agent.appearance.color,
       ...(agent.appearance.mascotBody ? { mascotBody: agent.appearance.mascotBody } : {}),
       ...(agent.appearance.mascotExpression ? { mascotExpression: agent.appearance.mascotExpression } : {}),
-      ...(agent.appearance.avatar ? { picture: `teams/${slug}/${agent.appearance.avatar}` } : {}),
+      ...(agent.appearance.avatar ? { picture: `teams/${slug}/${agent.appearance.avatar}`, ...(pictures[agent.appearance.avatar] ? { pictureSha256: pictures[agent.appearance.avatar] } : {}) } : {}),
     })),
   };
 }

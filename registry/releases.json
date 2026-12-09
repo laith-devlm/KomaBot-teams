@@ -1,0 +1,72 @@
+{
+  "format": "komabot.releases",
+  "version": 1,
+  "releases": [
+    {
+      "slug": "chief-of-staff",
+      "release": "1.0.0",
+      "package": "296132e6737f03a5a783a01b0a497bcee92cbedee47532e9151f376c2b77b15b",
+      "manifest": "7bf4d2c9b0fd3b76f0926e46b07c8259b2252657dd58e7dc97bdbc2d18c4dd96"
+    },
+    {
+      "slug": "client-mail-drafter",
+      "release": "1.0.0",
+      "package": "85aa625de3113637ee8dd030ed0142a811b3c89e8c28bea763f52d6c8104be0a",
+      "manifest": "f0faf13d6cb6be30fa38a74d4aac31069b271877c39c0eb9a9af5e78a1d07631"
+    },
+    {
+      "slug": "community-lead-finder",
+      "release": "1.0.0",
+      "package": "ec10c6b05beb1ec1a9537cd021dc012b50dcc82865c9f7515d55b5b4c9c44ebc",
+      "manifest": "5703d7558e2759b05b2ac3b3af8dbef30fa49ed7f874c43425536c8d23499fba"
+    },
+    {
+      "slug": "competitor-watch",
+      "release": "1.0.0",
+      "package": "129ab74978078e2b1820748541bf6ef8cf3670dba3a9228534b1e69bd608bc92",
+      "manifest": "954ba711fc414af9596476ed5e86f5013c88468e36aefb5ceb6575f0546405e8"
+    },
+    {
+      "slug": "diagram-architect",
+      "release": "1.0.0",
+      "package": "72ca6b4e24920471cae0b50308ab001609a6263ec241a21ebcbea3b7236f96fb",
+      "manifest": "623c29c1739a663a645f24f3ff9a05729c772bdbaaa146f9e96755da887f8d9b"
+    },
+    {
+      "slug": "engineering",
+      "release": "1.0.0",
+      "package": "15186078b12f8720ce1eb03ec860822844265bc1a9004ed11ae605ad775adb5a",
+      "manifest": "0dd71c0d368b8ee8587f7ea637cb90bc29331015c5c62ae2d3fc649738da75d7"
+    },
+    {
+      "slug": "inbox-follow-up",
+      "release": "1.0.0",
+      "package": "3f1d4887ebb00a845daf7980c334d0f508ad5f05e658c6fcb3481d1ee90b9859",
+      "manifest": "57c2319c9de8469b810ebb2ebcc1e2767e443668a6c69dcff74ca80f8d63c4cb"
+    },
+    {
+      "slug": "marketing-team",
+      "release": "1.0.0",
+      "package": "d00e5184636544a29ad4c3398400b04b45feac817b20d54740033a9f0ef694c8",
+      "manifest": "c8fd85beb293dc409662c6084e403b366169a6082d9e66d6aa85f172ab8a73e9"
+    },
+    {
+      "slug": "media-studio",
+      "release": "1.0.0",
+      "package": "a1138523bc4985049639a5e96bb2f8815e5114f5124a325950b5941356eacf95",
+      "manifest": "cca9e321256563f615664f167f5374e03404d8191349b73004caf91a98da26a9"
+    },
+    {
+      "slug": "seo-growth",
+      "release": "1.0.0",
+      "package": "77779f8f789d2fdb10a77ce2d7cb7572fb00edf498b6c3d4d65f097cf6525d3b",
+      "manifest": "0fe6912bf2895c2a4f39cd05323635f6a226da2e5c0c77dab3ef1b3a64339740"
+    },
+    {
+      "slug": "video-editor",
+      "release": "1.0.0",
+      "package": "fba9beeeef0e495450ae06a9c9cce2f8d430a817e13e2d63bd4d6991401f5d21",
+      "manifest": "b3c552fa480cfd8b8d4f12454340525ed7e3975c725f95b2f9e9e82f41f166b2"
+    }
+  ]
+}

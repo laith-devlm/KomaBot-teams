@@ -282,7 +282,8 @@ export function catalogProblems(raw) {
 export function checkRepository(root) {
   const problems = [], warnings = [];
   const registryFile = (name) => { try { return JSON.parse(readFileSync(join(root, "registry", name), "utf8")); } catch { return null; } };
-  const official = registryFile("official.json"), revoked = registryFile("revoked.json");
+  const official = registryFile("official.json"), revoked = registryFile("revoked.json"), releases = registryFile("releases.json");
+  const ledger = Array.isArray(releases?.releases) ? releases.releases.filter(isRecord) : null;
   const officialList = Array.isArray(official?.official) ? official.official : [];
   const featuredList = Array.isArray(official?.featured) ? official.featured : [];
   const revokedList = Array.isArray(revoked?.revoked) ? revoked.revoked.filter(isRecord) : [];
@@ -305,7 +306,22 @@ export function checkRepository(root) {
       }
     }
     // Revoked releases and tiers, read straight from the maintainer registry.
-    if (revokedList.some((r) => r.slug === t.slug && (r.release === undefined || r.release === t.version) && (r.sha256 === undefined || r.sha256 === t.sha256?.package))) bad(`release ${t.version} is revoked but still listed`);
+    // Same matching as the build: a revocation with a release covers that release whatever its bytes; one with only
+    // a hash covers any release with that package hash; one with neither covers every release.
+    if (revokedList.some((r) => r.slug === t.slug && (r.release !== undefined ? r.release === t.version : r.sha256 === undefined || r.sha256 === t.sha256?.package))) bad(`release ${t.version} is revoked but still listed`);
+    // The release ledger: every listed release must be recorded there with exactly these hashes.
+    if (ledger === null) bad("registry/releases.json is missing or unreadable");
+    else {
+      const entry = ledger.find((r) => r.slug === t.slug && r.release === t.version);
+      if (!entry) bad(`release ${t.version} isn't recorded in registry/releases.json`);
+      else if (!isRecord(t.sha256) || entry.package !== t.sha256.package || entry.manifest !== t.sha256.manifest) bad(`release ${t.version} has other hashes in registry/releases.json; a published version can't change`);
+    }
+    // Avatar pictures are covered by their own hashes.
+    for (const a of Array.isArray(t.avatars) ? t.avatars.filter(isRecord) : []) {
+      if (typeof a.picture !== "string") continue;
+      if (!HEX64.test(a.pictureSha256 ?? "")) bad(`${a.picture} has no pictureSha256`);
+      else if (existsSync(join(root, a.picture)) && sha256(readFileSync(join(root, a.picture))) !== a.pictureSha256) bad(`${a.picture} doesn't match its pictureSha256`);
+    }
     if (t.tier === "official" && !officialList.includes(t.slug)) bad("is listed as official but registry/official.json doesn't name it");
     if (t.tier === "community" && officialList.includes(t.slug)) bad("registry/official.json names it, but the catalog says community");
     if (t.featured && !featuredList.includes(t.slug)) bad("is featured but registry/official.json doesn't list it as featured");
