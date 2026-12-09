@@ -11,6 +11,7 @@ summary: |
 category: Creative
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
 - An edit decision list you can read and change before anything is cut.

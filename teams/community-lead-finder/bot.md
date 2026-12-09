@@ -13,6 +13,7 @@ summary: |
 category: Sales
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
 - A short list of relevant public posts, each with a link, date, fit score and reason.

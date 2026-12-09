@@ -5,6 +5,8 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isGeneratedPackage, planBuild, templateSlugs } from "./lib/build.mjs";
 
+const slugsOnDisk = (root) => templateSlugs(root);
+
 export function validate(root) {
   const plan = planBuild(root);
   const errors = [...plan.errors];
@@ -20,6 +22,10 @@ export function validate(root) {
       }
     } catch (error) { errors.push(`catalog.json: ${error.message}`); }
   }
+
+  // The maintainer registry must exist in the real library, and every template is either official or community.
+  if (slugsOnDisk(root).length && !plan.registry.present.official) errors.push("registry/official.json is missing");
+  if (slugsOnDisk(root).length && !plan.registry.present.revoked) errors.push("registry/revoked.json is missing");
 
   const teamsDir = join(root, "teams");
   if (existsSync(teamsDir)) {
@@ -42,7 +48,8 @@ export function validate(root) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const rootArg = process.argv.indexOf("--root");
+  const root = rootArg > 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const { errors, warnings, templates, folders } = validate(root);
   for (const warning of warnings) console.warn(`warning: ${warning}`);
   if (errors.length) {

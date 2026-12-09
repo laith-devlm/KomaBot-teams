@@ -13,6 +13,7 @@ summary: |-
 category: Marketing
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
   - A keyword map that groups searches by intent and assigns each group to one page.

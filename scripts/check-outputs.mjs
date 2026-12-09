@@ -4,6 +4,7 @@
 //   Catalog:   komabot.catalog version 1, at most 100 teams, at most 256,000 bytes, safe paths per entry.
 //   Playbook:  packages/<slug>.md as komabot: 1, at most 1,000,000 bytes, with the v1 field rules.
 //   Team file: teams/<slug>/team.komateam.json as komabot.team version 1.
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +21,10 @@ const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 const CONNECTOR = /^(?!__proto__$)[a-z0-9_][a-z0-9_-]{0,80}$/;
 const SKILL = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SEMVER = /^\d+\.\d+\.\d+$/;
+const HEX64 = /^[0-9a-f]{64}$/;
+const TIERS = ["official", "community"];
+const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 const bytes = (s) => Buffer.byteLength(s, "utf8");
@@ -103,9 +108,9 @@ export function playbookProblems(markdown) {
   if (!req(p.tagline, 160)) bad("tagline is required (160)");
   if (!req(p.summary, 2000)) bad("summary is required (2000)");
   if (!req(p.category, 80)) bad("category is required (80)");
-  if (!isRecord(p.author) || !req(p.author.name, 100) || !opt(p.author.url, 500)) bad("author.name is required (100)");
+  if (!isRecord(p.author) || !req(p.author.name, 100) || !opt(p.author.url, 500) || !opt(p.author.github, 39)) bad("author.name is required (100)");
+  for (const field of ["featured", "official", "verified", "tier", "publisher"]) if (p[field] !== undefined) bad(`a package can't carry ${field}; the catalog sets the tier from the maintainer registry`);
   if (!req(p.license, 80)) bad("license is required (80)");
-  if (p.featured !== undefined && typeof p.featured !== "boolean") bad("featured must be true or false");
   if (p.tags !== undefined && (!Array.isArray(p.tags) || p.tags.length > 30 || p.tags.some((t) => !req(t, 80)))) bad("tags are invalid");
   if (!Array.isArray(p.outcomes) || p.outcomes.length < 1 || p.outcomes.length > 12 || p.outcomes.some((o) => !req(o, 240))) bad("outcomes must be 1-12 lines of up to 240");
   if (!Number.isInteger(p.setupMinutes) || p.setupMinutes < 1 || p.setupMinutes > 240) bad("setupMinutes must be 1-240");
@@ -248,6 +253,12 @@ export function catalogProblems(raw) {
     const slug = t.slug.trim();
     slugs.add(slug);
     const prefix = `teams/${slug}/`;
+    if (!req(t.version, 30) || !SEMVER.test(t.version)) bad("version must look like 1.0.0");
+    if (!TIERS.includes(t.tier)) bad("tier must be official or community");
+    if (t.featured !== undefined && t.featured !== true) bad("featured is either true or left out");
+    if (!isRecord(t.author) || !req(t.author.name, 100) || !opt(t.author.github, 39)) bad("author needs a name (100) and an optional github user name");
+    if (!isRecord(t.sha256) || !HEX64.test(t.sha256.package ?? "") || !HEX64.test(t.sha256.manifest ?? "")) bad("sha256 needs package and manifest hashes (64 lowercase hex)");
+    if (t.package === undefined) bad("package is required");
     if (!req(t.name, 100)) bad("name is required (100)");
     if (!req(t.summary, 300)) bad("summary is required (300)");
     if (!req(t.category, 80)) bad("category is required (80)");
@@ -270,6 +281,11 @@ export function catalogProblems(raw) {
 /** Checks the repository at `root`. Returns { problems, warnings, teams }. */
 export function checkRepository(root) {
   const problems = [], warnings = [];
+  const registryFile = (name) => { try { return JSON.parse(readFileSync(join(root, "registry", name), "utf8")); } catch { return null; } };
+  const official = registryFile("official.json"), revoked = registryFile("revoked.json");
+  const officialList = Array.isArray(official?.official) ? official.official : [];
+  const featuredList = Array.isArray(official?.featured) ? official.featured : [];
+  const revokedList = Array.isArray(revoked?.revoked) ? revoked.revoked.filter(isRecord) : [];
   const path = join(root, "catalog.json");
   if (!existsSync(path)) return { problems: ["catalog.json is missing"], warnings, teams: 0 };
   const raw = readFileSync(path, "utf8");
@@ -282,6 +298,17 @@ export function checkRepository(root) {
     const bad = (m) => problems.push(`${t.slug}: ${m}`);
     for (const file of [t.manifest, t.readme, ...(Array.isArray(t.skills) ? t.skills : [])].filter((f) => typeof f === "string")) if (!existsSync(join(root, file))) bad(`${file} is listed but missing`);
     // The file a template installs from: the package if listed, else the team file.
+    // Integrity: the files on disk must be exactly what the catalog's hashes describe.
+    if (isRecord(t.sha256)) {
+      for (const [kind, file] of [["package", t.package], ["manifest", t.manifest]]) {
+        if (typeof file === "string" && existsSync(join(root, file)) && sha256(readFileSync(join(root, file))) !== t.sha256[kind]) bad(`${file} doesn't match its sha256 in catalog.json`);
+      }
+    }
+    // Revoked releases and tiers, read straight from the maintainer registry.
+    if (revokedList.some((r) => r.slug === t.slug && (r.release === undefined || r.release === t.version) && (r.sha256 === undefined || r.sha256 === t.sha256?.package))) bad(`release ${t.version} is revoked but still listed`);
+    if (t.tier === "official" && !officialList.includes(t.slug)) bad("is listed as official but registry/official.json doesn't name it");
+    if (t.tier === "community" && officialList.includes(t.slug)) bad("registry/official.json names it, but the catalog says community");
+    if (t.featured && !featuredList.includes(t.slug)) bad("is featured but registry/official.json doesn't list it as featured");
     const target = t.package ?? t.manifest;
     if (typeof target !== "string" || !existsSync(join(root, target))) { bad(`${target} is missing`); continue; }
     const content = readFileSync(join(root, target), "utf8");
@@ -292,6 +319,13 @@ export function checkRepository(root) {
         const meta = match ? parseYaml(match[1]) : null;
         if (isRecord(meta) && Array.isArray(meta.agents) && t.members !== meta.agents.length) bad(`catalog says ${t.members} members but ${target} has ${meta.agents.length}`);
         if (isRecord(meta) && meta.id !== t.slug) bad(`${target} has id ${meta.id}, not ${t.slug}`);
+        if (isRecord(meta) && meta.release !== t.version) bad(`${target} has release ${meta.release}, but the catalog says ${t.version}`);
+        // Completeness: every skill the catalog lists ships inside the package with its instructions.
+        const carried = new Set(isRecord(meta) && isRecord(meta.skills) && Array.isArray(meta.skills.entries) ? meta.skills.entries.map((s) => s?.name) : []);
+        for (const path of Array.isArray(t.skills) ? t.skills : []) {
+          const name = typeof path === "string" ? path.split("/").at(-2) : null;
+          if (name && !carried.has(name)) bad(`${target} is missing skill ${name}, which the catalog lists`);
+        }
       } catch { /* reported above */ }
     } else {
       if (bytes(content) > FILE_MAX_BYTES) bad(`${target} is over ${FILE_MAX_BYTES} bytes`);
@@ -305,7 +339,8 @@ export function checkRepository(root) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  const rootArg = process.argv.indexOf("--root");
+  const root = rootArg > 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const { problems, warnings, teams } = checkRepository(root);
   for (const warning of warnings) console.warn(`warning: ${warning}`);
   if (problems.length) {

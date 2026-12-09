@@ -12,6 +12,7 @@ summary: |
 category: Marketing
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
 - A one-page positioning statement the whole team can quote.

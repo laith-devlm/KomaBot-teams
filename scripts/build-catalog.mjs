@@ -21,7 +21,9 @@ export function build(root, { check = false } = {}) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+  // --root <dir> checks another tree with these scripts (CI runs the base branch's scripts against a pull request).
+  const rootArg = process.argv.indexOf("--root");
+  const root = rootArg > 0 ? resolve(process.argv[rootArg + 1]) : resolve(dirname(fileURLToPath(import.meta.url)), "..");
   const check = process.argv.includes("--check");
   const result = build(root, { check });
   for (const warning of result.warnings) console.warn(`warning: ${warning}`);

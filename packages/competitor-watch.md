@@ -13,6 +13,7 @@ summary: |-
 category: Research
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
   - An evidence log where every item has a source link, the date it was published and the date it was seen.

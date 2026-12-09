@@ -12,6 +12,7 @@ summary: |
 category: Creative
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
 - A clear creative brief and prompt for each piece before anything is generated.

@@ -4,9 +4,10 @@
 import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
+import { collectStrings, scanText } from "./scan.mjs";
 import {
-  CLOCK_TIME, CONNECTOR_SLUG, DEFAULT_COLORS, GENERATED_IN_FOLDER, KEY, LIMITS, MAIN_FILES, MASCOT_BODY_SET,
-  MASCOT_COLOR_SET, MASCOT_COLORS, PICTURE_PATH, RUN_ON, SEMVER, SKILL_NAME, SLUG,
+  CLOCK_TIME, CONNECTOR_SLUG, DEFAULT_COLORS, GENERATED_IN_FOLDER, GITHUB_HANDLE, KEY, LIMITS, MAIN_FILES, MASCOT_BODY_SET,
+  MASCOT_COLOR_SET, MASCOT_COLORS, PICTURE_PATH, RESERVED_FIELDS, RUN_ON, SEMVER, SKILL_NAME, SLUG,
 } from "./rules.mjs";
 
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/;
@@ -72,31 +73,7 @@ function allowedPath(path) {
   return PICTURE_PATH.test(path);
 }
 
-const SECRETS = [
-  /\bsk-(?:ant-|proj-)?[A-Za-z0-9_-]{24,}/,
-  /\bgh[pousr]_[A-Za-z0-9]{30,}/,
-  /\bgithub_pat_[A-Za-z0-9_]{40,}/,
-  /\bxox[abprs]-[A-Za-z0-9-]{10,}/,
-  /\bAKIA[0-9A-Z]{16}\b/,
-  /\bAIza[0-9A-Za-z_-]{35}\b/,
-  /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
-  /\bBearer\s+[A-Za-z0-9._~+/-]{30,}=*/,
-  /\b(?:api[_-]?key|secret|token|passwd|password)\b["']?\s*[:=]\s*["']?[A-Za-z0-9_\-/+]{24,}["']?/i,
-];
-const INVISIBLE = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/;
-const PIPE_TO_SHELL = /\b(?:curl|wget)\b[^\n]{0,200}\|\s*(?:ba|z|da)?sh\b/;
-const LONG_BLOB = /[A-Za-z0-9+/]{160,}={0,2}/;
-const EMAIL = /\b[\w.+-]+@(?!example\.(?:com|org|net)\b)[\w-]+\.[\w.-]+\b/;
-const LOCAL_PATH = /(?:\/home\/[a-z0-9_-]+\/|\/Users\/[A-Za-z0-9_-]+\/|[A-Z]:\\Users\\)/;
-
-function scanText(content, label, err, warn) {
-  if (SECRETS.some((pattern) => pattern.test(content))) err(`${label} looks like it holds a key or token`);
-  if (INVISIBLE.test(content)) err(`${label} has invisible Unicode characters (zero-width, bidi controls or a byte order mark)`);
-  if (PIPE_TO_SHELL.test(content)) err(`${label} pipes a download into a shell`);
-  if (LONG_BLOB.test(content)) warn(`${label} has a long base64-looking blob`);
-  if (EMAIL.test(content)) warn(`${label} contains an email address`);
-  if (LOCAL_PATH.test(content)) warn(`${label} contains a local file path`);
-}
+// Secret, injection, exfiltration, escalation and hidden-text checks live in ./scan.mjs.
 
 const PICTURES = {
   webp: (b) => b.length > 12 && b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP",
@@ -167,6 +144,7 @@ export function readFolder(root, slug) {
   if (files.length > LIMITS.folderFiles) fail(`has more than ${LIMITS.folderFiles} files`);
   let bytes = 0;
   const texts = new Map();
+  const scanned = new Set();
   for (const file of files) {
     if (file.link) { fail("is a link; use the file itself", file.path); continue; }
     if (!allowedPath(file.path)) {
@@ -183,7 +161,9 @@ export function readFolder(root, slug) {
     } else if (file.path.endsWith(".md")) {
       const content = readFileSync(join(dir, file.path), "utf8");
       texts.set(file.path, content);
+      const before = errors.length;
       scanText(content, file.path, (m) => fail(m, file.path), (m) => warn(m, file.path));
+      if (errors.length === before) scanned.add(file.path);
     }
   }
   if (bytes > LIMITS.folderBytes) fail("is bigger than 4 MB");
@@ -192,8 +172,13 @@ export function readFolder(root, slug) {
   try { ({ meta, body } = splitFrontmatter(texts.get(main) ?? "")); }
   catch (error) { return { errors: [...errors, `${at}/${main}: ${error.message}`], warnings, folder: null }; }
   const bad = (message) => fail(message, main);
+  // Quoted YAML can spell hidden characters or phrases as escapes; scan the decoded values too.
+  if (scanned.has(main)) scanText(collectStrings(meta).join("\n\n"), `${main} (decoded frontmatter)`, (m) => errors.push(`${at}/${m}`), () => {});
 
   if (meta.komabot !== 2) bad("expected komabot: 2");
+  for (const field of RESERVED_FIELDS) {
+    if (meta[field] !== undefined) bad(`${field} can't be set in a template; tiers and featured status come from registry/official.json, which maintainers own`);
+  }
   const name = str(meta.name, 100);
   if (!name || !oneLine(name)) bad("name is required: one line, up to 100 characters");
   const tagline = str(meta.tagline, 160);
@@ -207,11 +192,11 @@ export function readFolder(root, slug) {
   const summary = optionalText("summary", 2000);
   const category = optionalText("category", 80);
   const license = optionalText("license", 80);
-  let release = "1.0.0";
-  if (meta.release !== undefined) {
-    if (!SEMVER.test(String(meta.release))) bad("release must look like 1.0.0");
-    else release = String(meta.release);
-  }
+  // release is the template version. It is required, and a changed template needs a new one.
+  let release = null;
+  if (meta.release === undefined) bad("release is required: the template version, like 1.0.0");
+  else if (!SEMVER.test(String(meta.release))) bad("release must look like 1.0.0");
+  else release = String(meta.release);
   let setupMinutes = 5;
   if (meta.setupMinutes !== undefined) {
     if (!Number.isInteger(meta.setupMinutes) || meta.setupMinutes < 1 || meta.setupMinutes > 240) bad("setupMinutes must be a whole number from 1 to 240");
@@ -223,12 +208,19 @@ export function readFolder(root, slug) {
       bad("outcomes must be 1-12 lines of up to 240 characters");
     } else outcomes = meta.outcomes.map((o) => o.trim());
   }
-  let author = { name: "KomaBot Teams" };
-  if (meta.author !== undefined) {
+  // Every template names its author. There is no default publisher.
+  let author = null;
+  if (meta.author === undefined) bad("author is required: author.name, and author.github for your GitHub user name");
+  else {
     const authorName = isRecord(meta.author) ? str(meta.author.name, 100) : null;
     if (!authorName || !oneLine(authorName)) bad("author.name must be one line of up to 100 characters");
     else {
       author = { name: authorName };
+      for (const key of Object.keys(meta.author)) if (!["name", "url", "github"].includes(key)) bad(`author.${key} isn't a known field (name, url, github)`);
+      if (meta.author.github !== undefined) {
+        if (typeof meta.author.github !== "string" || !GITHUB_HANDLE.test(meta.author.github)) bad("author.github must be a GitHub user name");
+        else author.github = meta.author.github;
+      }
       if (meta.author.url !== undefined) {
         const url = str(meta.author.url, 500);
         if (!url || !/^https:\/\/\S+$/.test(url)) bad("author.url must be an https link");
@@ -241,7 +233,6 @@ export function readFolder(root, slug) {
     if (!Array.isArray(meta.tags) || meta.tags.length > LIMITS.maxTags || meta.tags.some((t) => !str(t, 80))) bad("tags must be up to 30 short strings");
     else tags = meta.tags.map((t) => t.trim());
   }
-  if (meta.featured !== undefined && typeof meta.featured !== "boolean") bad("featured must be true or false");
 
   // Requirements.
   const apps = [];
@@ -359,8 +350,9 @@ export function readFolder(root, slug) {
       });
     }
   }
-  for (const skill of skills) if (!used.has(skill.name)) warn(`skills/${skill.name} isn't used by any bot, so it won't be installed`);
-  if (used.size > LIMITS.maxSkillsPerPackage) warn(`uses ${used.size} skills; the generated one-file playbook carries at most 20, so it will list them without their instructions`, main);
+  // A package must carry every skill the template ships, so unused or extra skills stop the build.
+  for (const skill of skills) if (!used.has(skill.name)) fail(`isn't used by any bot; remove it or list it under a bot's skills`, `skills/${skill.name}/SKILL.md`);
+  if (used.size > LIMITS.maxSkillsPerPackage) bad(`uses ${used.size} skills; a package carries at most ${LIMITS.maxSkillsPerPackage}, and the build won't drop any`);
 
   // Team leader.
   const team = isRecord(meta.team) ? meta.team : {};
@@ -444,7 +436,7 @@ export function readFolder(root, slug) {
   if (errors.length) return { errors, warnings, folder: null };
   const def = {
     id: slug, release, name, tagline, summary: summary ?? tagline, category: category ?? "Community", author,
-    license: license ?? "Apache-2.0", ...(typeof meta.featured === "boolean" ? { featured: meta.featured } : {}), ...(tags ? { tags } : {}),
+    license: license ?? "Apache-2.0", ...(tags ? { tags } : {}),
     outcomes, setupMinutes, requirements: { apps, capabilities }, agents,
     ...(leader ? { leader } : {}), teamName, ...(brief ? { brief } : {}),
     ...(rooms.length ? { rooms } : {}), ...(routines.length ? { routines } : {}), ...(playbooks.length ? { playbooks } : {}),

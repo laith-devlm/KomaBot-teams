@@ -1,0 +1,21 @@
+{
+  "format": "komabot.registry",
+  "version": 1,
+  "maintainers": [
+    "laith-devlm"
+  ],
+  "official": [
+    "chief-of-staff",
+    "client-mail-drafter",
+    "community-lead-finder",
+    "competitor-watch",
+    "diagram-architect",
+    "engineering",
+    "inbox-follow-up",
+    "marketing-team",
+    "media-studio",
+    "seo-growth",
+    "video-editor"
+  ],
+  "featured": []
+}

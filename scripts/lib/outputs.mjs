@@ -31,7 +31,7 @@ function packageDefinition(folder, withSkills) {
   });
   return {
     id: def.id, release: def.release, name: def.name, tagline: def.tagline, summary: def.summary, category: def.category,
-    author: def.author, license: def.license, ...(def.featured !== undefined ? { featured: def.featured } : {}),
+    author: def.author, license: def.license,
     ...(def.tags ? { tags: def.tags } : {}), outcomes: def.outcomes, setupMinutes: def.setupMinutes,
     requirements: def.requirements, agents,
     ...(def.leader ? { chiefOfStaff: def.leader } : {}),
@@ -80,17 +80,27 @@ function standardBody(def, pkg) {
 
 const hasEverySection = (body) => REQUIRED_SECTIONS.every((heading) => new RegExp(`^## ${heading}\\s*$`, "m").test(body));
 
-/** `{ markdown, withSkills }` for the folder's one-file playbook, or null when it can't fit in 1 MB. */
+/**
+ * `{ markdown }` for the folder's one-file playbook, or `{ error }` when it can't be built complete.
+ * A package always carries every skill its bots use, with the instructions. When that doesn't fit (more than 20
+ * skills, more than 20 for one bot, or over 1 MB) the build fails instead of shipping a package that silently lacks them.
+ */
 export function packageMarkdown(folder) {
-  const { fits } = inlineSkills(folder);
-  for (const withSkills of fits ? [true, false] : [false]) {
-    const pkg = packageDefinition(folder, withSkills);
-    const frontmatter = stringifyYaml({ komabot: 1, ...pkg }, { lineWidth: 0 }).trimEnd();
-    const body = hasEverySection(folder.body) ? (folder.body.startsWith("\n") ? folder.body : `\n${folder.body}`) : `\n${standardBody(folder.def, pkg)}`;
-    const markdown = `---\n${GENERATED_MARK}${folder.slug}/${folder.main} by scripts/build-catalog.mjs. Edit that folder, not this file.\n${frontmatter}\n---\n${body}`;
-    if (bytes(markdown) <= LIMITS.packageMarkdownBytes) return { markdown, withSkills };
+  const { named, entries, fits } = inlineSkills(folder);
+  const usesSkills = named.size > 0;
+  const missing = [...named].filter((name) => !entries.some((skill) => skill.name === name));
+  if (missing.length) return { error: `teams/${folder.slug}: skills ${missing.join(", ")} are used but have no SKILL.md` };
+  if (usesSkills && !fits) {
+    return { error: `teams/${folder.slug}: can't build a complete package: it uses ${named.size} skills (${[...named].sort().join(", ")}); a package carries at most ${LIMITS.maxSkillsPerPackage}, and at most ${LIMITS.maxSkillsPerAgent} per bot. The build won't drop skills.` };
   }
-  return null;
+  const pkg = packageDefinition(folder, usesSkills);
+  const frontmatter = stringifyYaml({ komabot: 1, ...pkg }, { lineWidth: 0 }).trimEnd();
+  const body = hasEverySection(folder.body) ? (folder.body.startsWith("\n") ? folder.body : `\n${folder.body}`) : `\n${standardBody(folder.def, pkg)}`;
+  const markdown = `---\n${GENERATED_MARK}${folder.slug}/${folder.main} by scripts/build-catalog.mjs. Edit that folder, not this file.\n${frontmatter}\n---\n${body}`;
+  if (bytes(markdown) > LIMITS.packageMarkdownBytes) {
+    return { error: `teams/${folder.slug}: can't build a complete package: it would be ${bytes(markdown)} bytes with every skill (${[...named].sort().join(", ") || "no skills"}); the limit is ${LIMITS.packageMarkdownBytes}. The build won't drop skills.` };
+  }
+  return { markdown };
 }
 
 /** The team file, `komabot.team` version 1. */
@@ -136,17 +146,23 @@ export function readmeText(folder) {
   ].filter(Boolean).join("\n\n") + "\n";
 }
 
-/** The folder's entry in catalog.json. The first fields describe the template; the rest help people and tools. */
-export function catalogEntry(folder, withPackage) {
+/**
+ * The folder's entry in catalog.json. `tier` and `featured` come from registry/official.json, never from the template.
+ * `sha256` holds the hex SHA-256 of the generated package and team file, so a reader can check that what it
+ * installs is byte for byte what was reviewed at the commit it fetched.
+ */
+export function catalogEntry(folder, { tier, featured, sha256 }) {
   const { def, slug } = folder;
   return {
-    slug, name: def.name, summary: def.tagline, category: def.category, outcome: def.outcomes[0].slice(0, 300), setupMinutes: def.setupMinutes,
-    ...(def.featured !== undefined ? { featured: def.featured } : {}),
-    ...(withPackage ? { package: `packages/${slug}.md` } : {}),
+    slug, version: def.release, tier, ...(featured ? { featured: true } : {}),
+    name: def.name, summary: def.tagline, category: def.category, outcome: def.outcomes[0].slice(0, 300), setupMinutes: def.setupMinutes,
+    package: `packages/${slug}.md`,
     manifest: `teams/${slug}/team.komateam.json`, readme: `teams/${slug}/README.md`, members: def.agents.length,
     skills: folder.skills.map((skill) => `teams/${slug}/skills/${skill.name}/SKILL.md`),
     requires: { apps: def.requirements.apps.map((app) => app.label) },
-    folder: `teams/${slug}`, kind: folder.kind, main: `teams/${slug}/${folder.main}`, license: def.license, author: def.author.name,
+    folder: `teams/${slug}`, kind: folder.kind, main: `teams/${slug}/${folder.main}`, license: def.license,
+    author: { name: def.author.name, ...(def.author.github ? { github: def.author.github } : {}) },
+    sha256,
     avatars: def.agents.map((agent) => ({
       key: agent.key, name: agent.name, color: agent.appearance.color,
       ...(agent.appearance.mascotBody ? { mascotBody: agent.appearance.mascotBody } : {}),

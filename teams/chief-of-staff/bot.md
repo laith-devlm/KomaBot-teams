@@ -12,6 +12,7 @@ summary: |
 category: Operations
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
 - One open-work list with an owner, a next step and a due date for every item.

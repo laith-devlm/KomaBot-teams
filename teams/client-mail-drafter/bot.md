@@ -12,6 +12,7 @@ summary: |
 category: Customer support
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
 - A reply-all draft for each new client email, saved in your drafts.

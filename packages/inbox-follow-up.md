@@ -12,6 +12,7 @@ summary: |-
 category: Productivity
 author:
   name: KomaBot Teams
+  github: laith-devlm
 license: Apache-2.0
 outcomes:
   - A short list of stalled threads, sorted by who is waiting and how long.
