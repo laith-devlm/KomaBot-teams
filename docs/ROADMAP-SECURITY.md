@@ -6,6 +6,18 @@ needs before it can offer these templates safely.
 
 ## 1. GitHub settings to turn on (maintainer, by hand)
 
+**Status (9 December 2026): not on.** GitHub Actions doesn't run on this account until its billing is fixed, and no
+ruleset exists yet, so none of the checks below binds anything on GitHub today. Everything in this section is code
+that waits for these settings.
+
+Why the settings matter: on `pull_request`, GitHub runs the pull request's own copy of
+`.github/workflows/validate.yml`. A pull request can rewrite the `pr-guard` job to always pass, delete it, or add a
+workflow of its own. The scope check flags any change under `.github/` by a non-maintainer, but a rewritten workflow
+simply doesn't run it. Only a required status check plus a required Code Owners review closes this: the rewritten
+workflow can still report a green `pr-guard`, but the change to `.github/` can't merge without the maintainer's
+review. The maintainer must therefore read every change to `.github/`, `scripts/`, `registry/` and package files
+before approving.
+
 The workflow and `.github/CODEOWNERS` only protect `main` once these are on. Settings → Rules → Rulesets → New branch
 ruleset (or Settings → Branches → branch protection rule):
 
@@ -14,7 +26,8 @@ ruleset (or Settings → Branches → branch protection rule):
 - **Require a pull request before merging**: 1 approval, **Require review from Code Owners**, dismiss stale approvals
   when new commits are pushed, require approval of the most recent push, and require conversation resolution.
 - **Require status checks to pass**, with the branch up to date: `validate` and `pr-guard` (job names in
-  `.github/workflows/validate.yml`).
+  `.github/workflows/validate.yml`). Set the source of both checks to **GitHub Actions**, so another app can't
+  report them.
 - Bypass list: only the repository admin, and only if needed for emergencies.
 - Settings → Actions → General: **Require approval for all outside collaborators** (fork pull request workflows), and
   workflow permissions **Read repository contents**. Don't allow Actions to create or approve pull requests.
@@ -22,6 +35,14 @@ ruleset (or Settings → Branches → branch protection rule):
   where the plan allows.
 
 GitHub Actions also needs working billing or spending limits on the account; until then no job runs.
+
+Once Actions runs, open one test pull request from a second account that edits `.github/workflows/validate.yml` and
+confirm it can't merge without your review, then one that only adds a template and confirm `pr-guard` passes.
+
+Optional, later: a guard on `pull_request_target` runs the base branch's copy of the workflow, so a pull request can't
+rewrite it. It is safe only while the job keeps a read-only token, uses no secrets and no cache writes, and treats the
+pull request checkout strictly as data (which the base scripts already do). It is not used today, because a mistake
+in such a job gives fork code a token in the base repository's context.
 
 ## 2. A complete package format (item 07)
 
@@ -93,10 +114,23 @@ December 2026 (the commit recorded in [KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY
 8. **Failed-import rollback.** If any step of an install fails, remove every bot, skill, routine and connection the
    install created, and test it.
 
+9. **Release ledger and pictures.** Fetch `registry/releases.json` from the same pinned commit and refuse a catalog
+   entry whose `slug@version` is missing from it or has other hashes. Check `pictureSha256` before showing an avatar.
+   Remember the hash of each installed release, and treat a known version with a new hash as tampering.
+
 ## 6. Unresolved risks
 
-- The content scan can be worded around; maintainer review is the control.
-- Branch protection and CODEOWNERS enforcement aren't on until section 1 is done, so today a direct push to `main`
-  skips every check.
-- CI hasn't run on GitHub yet because of the account's billing state, so the workflow is tested only locally.
+- **The pull request guard isn't enforced on GitHub yet** (section 1). A pull request can rewrite the workflow, and a
+  direct push to `main` skips every check, until Actions runs and the ruleset is on.
+- CI hasn't run on GitHub yet because of the account's billing state, so the workflow is tested only locally
+  (`scripts/tests/pr-attacks.test.mjs` runs the guard the way CI does, against real git clones).
+- The content scan and the legacy-identifier guard can be worded around; maintainer review is the control.
+- `catalog.json` isn't signed. Its integrity rests on fetching it from a pinned commit SHA over HTTPS; anyone with
+  push access to `main` can publish a new catalog with new hashes. Signing (for example a detached signature with a
+  key outside GitHub) would be the next step if the library goes public at scale.
+- The ledger's append-only rule is checked on pull requests only. A maintainer pushing directly to `main` could rewrite
+  it; the ruleset's "require a pull request" closes that.
+- Maintainers aren't checked for author changes or official-only rules; they are trusted, and their pull requests
+  skip the base-script validation step (the `validate` job still runs on their branch).
+- Symlink tests skip on systems that can't create symlinks (Windows without developer mode); CI on Linux runs them.
 - KomaBot doesn't read this format, verify hashes or honor revocations yet (section 5).

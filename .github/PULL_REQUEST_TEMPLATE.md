@@ -5,7 +5,8 @@
 ## Checklist
 
 - [ ] I changed only `teams/<slug>/` and the files `npm run catalog` generates for that slug.
-- [ ] `author.github` is my GitHub user name, and I raised `release` if the template already existed.
+- [ ] `author.github` is my GitHub user name, and I raised `release` above the previous version if the template already existed.
+- [ ] I didn't edit `registry/` by hand; `npm run catalog` only appended my release to `registry/releases.json`.
 - [ ] `npm test` and `npm run test:scripts` pass.
 - [ ] I wrote the text myself, or I know its license and may use it.
 - [ ] If the idea came from elsewhere, I followed [docs/ADAPTING.md](../docs/ADAPTING.md) and copied no wording.

@@ -33,7 +33,7 @@ teams/<slug>/
 | `tagline` | yes | One line, up to 160 characters. Used as the catalog summary. |
 | `summary` | no | Up to 2,000 characters. Defaults to the tagline. |
 | `category` | no | Up to 80 characters. Defaults to `Community`. |
-| `release` | yes | The template version, `1.2.3`. Raise it whenever the template changes; CI checks this on pull requests. |
+| `release` | yes | The template version, `1.2.3` (no leading zeros, not `0.0.0`). Raise it above the previous version whenever anything in the folder changes; a version recorded in `registry/releases.json` can't be reused. |
 | `outcomes` | no | 1–12 lines of up to 240 characters. Defaults to the tagline. |
 | `setupMinutes` | no | 1–240. Defaults to 5. |
 | `author` | yes | `name` (up to 100), `github` (your GitHub user name) and an optional `https` `url`. Community templates need `github`, and it must match the pull request author. Names that claim to be KomaBot are reserved for official templates. |
@@ -128,4 +128,7 @@ match a fresh build, and `scripts/check-outputs.mjs` checks the files on disk ag
 - `registry/official.json`: `{ format: komabot.registry, version: 1, maintainers, official, featured }`.
   `maintainers` are GitHub user names the pull request guard treats as maintainers.
 - `registry/revoked.json`: `{ format: komabot.revoked, version: 1, revoked: [{ slug, release?, sha256?, reason, date }] }`.
-  An entry without `release` and `sha256` revokes every release of that slug. See [SECURITY.md](SECURITY.md).
+  An entry with `release` revokes that release whatever its bytes; one with only `sha256` revokes any release with that
+  package hash; one with neither revokes every release of that slug. See [SECURITY.md](SECURITY.md).
+- `registry/releases.json`: `{ format: komabot.releases, version: 1, releases: [{ slug, release, package, manifest }] }`.
+  Generated and append-only: every release the build has produced, with the SHA-256 of its package and team file.

@@ -20,18 +20,56 @@ or pull request.
 - Official and community are labels. Neither grants a template extra permissions; KomaBot must apply the same
   restrictions to both.
 
+## Not enforced on GitHub yet
+
+The pull request guard is code in this repository. GitHub runs a pull request's **own** copy of
+`.github/workflows/validate.yml`, so a pull request that rewrites the workflow can also rewrite or skip the guard.
+The guard flags any workflow change by a non-maintainer, but only GitHub settings make that binding: a ruleset on
+`main` that requires the `validate` and `pr-guard` checks and a Code Owners review, and blocks direct and force
+pushes. Those settings and GitHub Actions itself are off until the account's billing is fixed, so today **this layer
+is not enforced on GitHub**: a direct push to `main` skips every check, and pull requests are protected only by the
+maintainer's review. See section 1 of [docs/ROADMAP-SECURITY.md](docs/ROADMAP-SECURITY.md).
+
+## Versions and the release ledger
+
+- Every template has a `release` (`1.0.0`, no leading zeros, not `0.0.0`). A pull request that changes anything
+  under `teams/<slug>/` must raise it above the base branch's version; the same version or a lower one fails.
+- `registry/releases.json` records every `slug@release` ever built, with the SHA-256 of its package and team file.
+  The build appends new releases and fails if a template reuses a recorded version with other bytes, or goes below
+  the newest recorded version (for example after the folder was removed and added again).
+- The ledger is append-only. The pull request guard compares it with the base branch and fails, for maintainers too,
+  if an entry is removed or its hashes change. Contributors may only add entries for the templates they change.
+
 ## Integrity
 
-Each catalog entry carries the template `version` and the SHA-256 of its generated package and team file. Consumers
-should fetch `catalog.json` and the files from one pinned commit SHA and refuse any file whose hash doesn't match.
+Each catalog entry carries the template `version`, the SHA-256 of its generated package and team file, and a
+`pictureSha256` for every avatar picture. `scripts/check-outputs.mjs` checks every hash against the file on disk
+and against the ledger.
+
+Hashes cover exact bytes. `.gitattributes` keeps every text file LF in every checkout (Windows included) and marks
+pictures binary, so a checkout never changes a hashed file; a file with CRLF line endings fails the checks.
+
+What the hashes don't cover:
+
+- `catalog.json` itself isn't signed or hashed anywhere. Whoever can change it can change the hashes in it. A consumer
+  must resolve `main` to a commit SHA once and fetch the catalog and every file from that commit, so the catalog and
+  the files come from one immutable snapshot. Git's commit IDs are the trust anchor, not the catalog.
+- Source files that don't reach a package (a free-form body in `team.md` without the standard sections, and
+  `README.md`) aren't hashed; they change nothing a consumer installs.
+- `registry/revoked.json` and `registry/releases.json` are trusted as served from that same commit.
 
 ## Removing an unsafe template
 
 1. Add an entry to `registry/revoked.json`: `{ "slug": "...", "release": "1.0.0", "sha256": "<package hash>",
-   "reason": "...", "date": "YYYY-MM-DD" }`. Leave out `release` and `sha256` to revoke every release of the slug.
-2. Run `npm run catalog`. The revoked release leaves `catalog.json`, and its package and team file are removed.
-   `scripts/check-outputs.mjs` fails if a revoked release is still listed.
-3. Merge to `main`. Optionally remove the folder too, or fix it and publish a new `release`.
+   "reason": "...", "date": "YYYY-MM-DD" }`.
+   - With `release`, the entry covers that release whatever its bytes, so it can't come back under the same version.
+     A `sha256` next to it must be that release's package hash in the ledger, or the build fails.
+   - With only `sha256`, it covers any release whose package has that hash.
+   - With neither, it covers every release of the slug.
+2. Run `npm run catalog`. The revoked release leaves `catalog.json`, and its package and team file are removed. It
+   stays in the ledger, so its version can't be reused. `scripts/check-outputs.mjs` fails if a revoked release is
+   still listed.
+3. Merge to `main`. Optionally remove the folder too, or fix it and publish a higher `release`.
 
 Readers that keep the revoked list can also refuse a release they cached earlier. KomaBot doesn't do this yet; see
 [docs/ROADMAP-SECURITY.md](docs/ROADMAP-SECURITY.md).

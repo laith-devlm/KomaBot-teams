@@ -15,7 +15,7 @@ first. Nothing in this repository is tested against it.
 | Routines | `runOn` is `koma` or `cloud` |
 
 An importer loads a catalog entry's `package`. Each entry also has `version`, `tier` (`official` or `community`, from
-`registry/official.json`), optional `featured`, `author` (`{ name, github }`) and `sha256` (`{ package, manifest }`,
+`registry/official.json`), optional `featured`, `author` (`{ name, github }`) and `sha256` (`{ package, manifest }`; avatars with a picture also carry `pictureSha256`,
 hex). An importer should fetch at a pinned commit SHA and refuse a file whose hash doesn't match. Extra catalog
 fields (`folder`, `kind`, `main`, `license`, `avatars`) are for people and tools.
 
