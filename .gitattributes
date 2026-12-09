@@ -1,0 +1,8 @@
+# Hashes in catalog.json and registry/releases.json cover exact bytes, so text files stay LF in every checkout
+# (Windows included) and pictures are never touched.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.gif binary
