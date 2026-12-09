@@ -1,0 +1,453 @@
+{
+  "format": "komabot.catalog",
+  "version": 1,
+  "teams": [
+    {
+      "slug": "chief-of-staff",
+      "name": "Chief of Staff",
+      "summary": "One bot that runs the work loop: takes requests, delegates, checks the results and gives you one update.",
+      "category": "Operations",
+      "outcome": "One open-work list with an owner, a next step and a due date for every item.",
+      "setupMinutes": 5,
+      "package": "packages/chief-of-staff.md",
+      "manifest": "teams/chief-of-staff/team.komateam.json",
+      "readme": "teams/chief-of-staff/README.md",
+      "members": 1,
+      "skills": [
+        "teams/chief-of-staff/skills/daily-weekly-rhythm/SKILL.md",
+        "teams/chief-of-staff/skills/delegate-and-verify/SKILL.md",
+        "teams/chief-of-staff/skills/work-loop/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "Google Calendar"
+        ]
+      },
+      "folder": "teams/chief-of-staff",
+      "kind": "bot",
+      "main": "teams/chief-of-staff/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "hollis",
+          "name": "Hollis",
+          "color": "silver",
+          "mascotBody": "cursor",
+          "mascotExpression": "happy"
+        }
+      ]
+    },
+    {
+      "slug": "client-mail-drafter",
+      "name": "Client Mail Drafter",
+      "summary": "Drafts careful reply-all answers to client email in your mail app. You review and send.",
+      "category": "Customer support",
+      "outcome": "A reply-all draft for each new client email, saved in your drafts.",
+      "setupMinutes": 8,
+      "package": "packages/client-mail-drafter.md",
+      "manifest": "teams/client-mail-drafter/team.komateam.json",
+      "readme": "teams/client-mail-drafter/README.md",
+      "members": 1,
+      "skills": [
+        "teams/client-mail-drafter/skills/client-setup/SKILL.md",
+        "teams/client-mail-drafter/skills/reply-all-draft/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "Gmail",
+          "Outlook"
+        ]
+      },
+      "folder": "teams/client-mail-drafter",
+      "kind": "bot",
+      "main": "teams/client-mail-drafter/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "rowan",
+          "name": "Rowan",
+          "color": "teal",
+          "mascotBody": "cursor",
+          "mascotExpression": "listening"
+        }
+      ]
+    },
+    {
+      "slug": "community-lead-finder",
+      "name": "Community Lead Finder",
+      "summary": "Finds public forum posts where someone needs what you offer, and drafts a genuinely helpful reply for you to post.",
+      "category": "Sales",
+      "outcome": "A short list of relevant public posts, each with a link, date, fit score and reason.",
+      "setupMinutes": 8,
+      "package": "packages/community-lead-finder.md",
+      "manifest": "teams/community-lead-finder/team.komateam.json",
+      "readme": "teams/community-lead-finder/README.md",
+      "members": 1,
+      "skills": [
+        "teams/community-lead-finder/skills/community-rules-check/SKILL.md",
+        "teams/community-lead-finder/skills/helpful-reply/SKILL.md",
+        "teams/community-lead-finder/skills/lead-qualify/SKILL.md"
+      ],
+      "requires": {
+        "apps": []
+      },
+      "folder": "teams/community-lead-finder",
+      "kind": "bot",
+      "main": "teams/community-lead-finder/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "linden",
+          "name": "Linden",
+          "color": "green",
+          "mascotBody": "cursor",
+          "mascotExpression": "curious"
+        }
+      ]
+    },
+    {
+      "slug": "competitor-watch",
+      "name": "Competitor Watch",
+      "summary": "Dated public evidence on the competitors you name, turned into a watch, respond or ignore brief.",
+      "category": "Research",
+      "outcome": "An evidence log where every item has a source link, the date it was published and the date it was seen.",
+      "setupMinutes": 8,
+      "package": "packages/competitor-watch.md",
+      "manifest": "teams/competitor-watch/team.komateam.json",
+      "readme": "teams/competitor-watch/README.md",
+      "members": 2,
+      "skills": [
+        "teams/competitor-watch/skills/evidence-log/SKILL.md",
+        "teams/competitor-watch/skills/signal-brief/SKILL.md",
+        "teams/competitor-watch/skills/watchlist-setup/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "Google Sheets"
+        ]
+      },
+      "folder": "teams/competitor-watch",
+      "kind": "department",
+      "main": "teams/competitor-watch/team.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "sable",
+          "name": "Sable",
+          "color": "teal",
+          "mascotBody": "cursor",
+          "mascotExpression": "thinking"
+        },
+        {
+          "key": "marlow",
+          "name": "Marlow",
+          "color": "cyan",
+          "mascotBody": "drop",
+          "mascotExpression": "curious"
+        }
+      ]
+    },
+    {
+      "slug": "diagram-architect",
+      "name": "Diagram Architect",
+      "summary": "Turns specs, READMEs and notes into editable draw.io diagrams, and checks them before handing them over.",
+      "category": "Engineering",
+      "outcome": "An editable .drawio file, not a flat picture.",
+      "setupMinutes": 5,
+      "package": "packages/diagram-architect.md",
+      "manifest": "teams/diagram-architect/team.komateam.json",
+      "readme": "teams/diagram-architect/README.md",
+      "members": 1,
+      "skills": [
+        "teams/diagram-architect/skills/diagram-validate/SKILL.md",
+        "teams/diagram-architect/skills/doc-to-model/SKILL.md",
+        "teams/diagram-architect/skills/drawio-authoring/SKILL.md"
+      ],
+      "requires": {
+        "apps": []
+      },
+      "folder": "teams/diagram-architect",
+      "kind": "bot",
+      "main": "teams/diagram-architect/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "vellum",
+          "name": "Vellum",
+          "color": "cyan",
+          "mascotBody": "cursor",
+          "mascotExpression": "working"
+        }
+      ]
+    },
+    {
+      "slug": "engineering",
+      "name": "Engineering Crew",
+      "summary": "Plan a change, review it, test it and say plainly whether it is ready to ship.",
+      "category": "Engineering",
+      "outcome": "A written plan with scope, steps, risks and a definition of done before any code changes.",
+      "setupMinutes": 10,
+      "package": "packages/engineering.md",
+      "manifest": "teams/engineering/team.komateam.json",
+      "readme": "teams/engineering/README.md",
+      "members": 4,
+      "skills": [
+        "teams/engineering/skills/code-review/SKILL.md",
+        "teams/engineering/skills/decision-record/SKILL.md",
+        "teams/engineering/skills/implementation-plan/SKILL.md",
+        "teams/engineering/skills/release-check/SKILL.md",
+        "teams/engineering/skills/test-evidence/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "GitHub"
+        ]
+      },
+      "folder": "teams/engineering",
+      "kind": "department",
+      "main": "teams/engineering/team.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "wren",
+          "name": "Wren",
+          "color": "blue",
+          "mascotBody": "cursor",
+          "mascotExpression": "thinking"
+        },
+        {
+          "key": "hale",
+          "name": "Hale",
+          "color": "purple",
+          "mascotBody": "shield",
+          "mascotExpression": "suspicious"
+        },
+        {
+          "key": "tally",
+          "name": "Tally",
+          "color": "green",
+          "mascotBody": "hexagon",
+          "mascotExpression": "working"
+        },
+        {
+          "key": "ridge",
+          "name": "Ridge",
+          "color": "orange",
+          "mascotBody": "gem",
+          "mascotExpression": "proud"
+        }
+      ]
+    },
+    {
+      "slug": "inbox-follow-up",
+      "name": "Inbox Follow-up",
+      "summary": "Finds the email threads that went quiet and drafts the follow-up. You decide what gets sent.",
+      "category": "Productivity",
+      "outcome": "A short list of stalled threads, sorted by who is waiting and how long.",
+      "setupMinutes": 5,
+      "package": "packages/inbox-follow-up.md",
+      "manifest": "teams/inbox-follow-up/team.komateam.json",
+      "readme": "teams/inbox-follow-up/README.md",
+      "members": 1,
+      "skills": [
+        "teams/inbox-follow-up/skills/follow-up-draft/SKILL.md",
+        "teams/inbox-follow-up/skills/stalled-thread-scan/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "Gmail",
+          "Outlook"
+        ]
+      },
+      "folder": "teams/inbox-follow-up",
+      "kind": "bot",
+      "main": "teams/inbox-follow-up/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "penny",
+          "name": "Penny",
+          "color": "coral",
+          "mascotBody": "cursor",
+          "mascotExpression": "listening"
+        }
+      ]
+    },
+    {
+      "slug": "marketing-team",
+      "name": "Marketing Team",
+      "summary": "Clear positioning, a campaign plan you can run, and honest reviews of what worked.",
+      "category": "Marketing",
+      "outcome": "A one-page positioning statement the whole team can quote.",
+      "setupMinutes": 10,
+      "package": "packages/marketing-team.md",
+      "manifest": "teams/marketing-team/team.komateam.json",
+      "readme": "teams/marketing-team/README.md",
+      "members": 3,
+      "skills": [
+        "teams/marketing-team/skills/campaign-plan/SKILL.md",
+        "teams/marketing-team/skills/experiment-review/SKILL.md",
+        "teams/marketing-team/skills/positioning/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "Google Docs",
+          "Google Sheets"
+        ]
+      },
+      "folder": "teams/marketing-team",
+      "kind": "department",
+      "main": "teams/marketing-team/team.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "arden",
+          "name": "Arden",
+          "color": "purple",
+          "mascotBody": "cursor",
+          "mascotExpression": "thinking"
+        },
+        {
+          "key": "calla",
+          "name": "Calla",
+          "color": "orange",
+          "mascotBody": "star",
+          "mascotExpression": "happy"
+        },
+        {
+          "key": "tobin",
+          "name": "Tobin",
+          "color": "blue",
+          "mascotBody": "squircle",
+          "mascotExpression": "suspicious"
+        }
+      ]
+    },
+    {
+      "slug": "media-studio",
+      "name": "Media Studio",
+      "summary": "Images and short videos from a brief, with the cost quoted and your yes before anything is spent.",
+      "category": "Creative",
+      "outcome": "A clear creative brief and prompt for each piece before anything is generated.",
+      "setupMinutes": 5,
+      "package": "packages/media-studio.md",
+      "manifest": "teams/media-studio/team.komateam.json",
+      "readme": "teams/media-studio/README.md",
+      "members": 1,
+      "skills": [
+        "teams/media-studio/skills/asset-log/SKILL.md",
+        "teams/media-studio/skills/cost-quote/SKILL.md",
+        "teams/media-studio/skills/creative-brief/SKILL.md"
+      ],
+      "requires": {
+        "apps": []
+      },
+      "folder": "teams/media-studio",
+      "kind": "bot",
+      "main": "teams/media-studio/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "lumen",
+          "name": "Lumen",
+          "color": "pink",
+          "mascotBody": "cursor",
+          "mascotExpression": "happy"
+        }
+      ]
+    },
+    {
+      "slug": "seo-growth",
+      "name": "Search Growth Team",
+      "summary": "A keyword map, a technical fix list and content briefs, ranked by what will move search traffic.",
+      "category": "Marketing",
+      "outcome": "A keyword map that groups searches by intent and assigns each group to one page.",
+      "setupMinutes": 10,
+      "package": "packages/seo-growth.md",
+      "manifest": "teams/seo-growth/team.komateam.json",
+      "readme": "teams/seo-growth/README.md",
+      "members": 3,
+      "skills": [
+        "teams/seo-growth/skills/content-brief/SKILL.md",
+        "teams/seo-growth/skills/keyword-map/SKILL.md",
+        "teams/seo-growth/skills/technical-triage/SKILL.md"
+      ],
+      "requires": {
+        "apps": [
+          "Google Sheets"
+        ]
+      },
+      "folder": "teams/seo-growth",
+      "kind": "department",
+      "main": "teams/seo-growth/team.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "fern",
+          "name": "Fern",
+          "color": "green",
+          "mascotBody": "cursor",
+          "mascotExpression": "thinking"
+        },
+        {
+          "key": "gage",
+          "name": "Gage",
+          "color": "yellow",
+          "mascotBody": "gear",
+          "mascotExpression": "working"
+        },
+        {
+          "key": "lark",
+          "name": "Lark",
+          "color": "pink",
+          "mascotBody": "cloud",
+          "mascotExpression": "curious"
+        }
+      ]
+    },
+    {
+      "slug": "video-editor",
+      "name": "Video Editor",
+      "summary": "A local first cut, captions and chapters from your raw footage, made with ffmpeg on your own computer.",
+      "category": "Creative",
+      "outcome": "An edit decision list you can read and change before anything is cut.",
+      "setupMinutes": 10,
+      "package": "packages/video-editor.md",
+      "manifest": "teams/video-editor/team.komateam.json",
+      "readme": "teams/video-editor/README.md",
+      "members": 1,
+      "skills": [
+        "teams/video-editor/skills/captions/SKILL.md",
+        "teams/video-editor/skills/chapters/SKILL.md",
+        "teams/video-editor/skills/first-cut/SKILL.md"
+      ],
+      "requires": {
+        "apps": []
+      },
+      "folder": "teams/video-editor",
+      "kind": "bot",
+      "main": "teams/video-editor/bot.md",
+      "license": "Apache-2.0",
+      "author": "KomaBot Teams",
+      "avatars": [
+        {
+          "key": "mica",
+          "name": "Mica",
+          "color": "red",
+          "mascotBody": "cursor",
+          "mascotExpression": "working"
+        }
+      ]
+    }
+  ]
+}
