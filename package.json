@@ -1,0 +1,25 @@
+{
+  "name": "komabot-teams",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Template library for KomaBot: ready-made bots and teams as Markdown folders.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "catalog": "node scripts/build-catalog.mjs",
+    "check": "node scripts/build-catalog.mjs --check",
+    "validate": "node scripts/validate.mjs",
+    "outputs": "node scripts/check-outputs.mjs",
+    "test": "npm run check && npm run validate && npm run outputs",
+    "test:scripts": "node --test \"scripts/tests/*.test.mjs\""
+  },
+  "dependencies": {
+    "yaml": "^2.8.0"
+  },
+  "devDependencies": {
+    "ajv": "^8.17.0"
+  }
+}

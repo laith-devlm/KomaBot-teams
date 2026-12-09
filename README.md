@@ -1,0 +1,173 @@
+<div align="center">
+
+# KomaBot Teams
+
+**Ready-made bots and teams for KomaBot, kept as plain Markdown folders.**
+
+Each template names its bots, their jobs and skills, the rooms they share and the routines they can run.
+Pick one in KomaBot, review the draft, then create it.
+
+</div>
+
+This repository is a template library for **Templates** in KomaBot. An importer reads `catalog.json` to list the
+templates and loads one when you choose it. It is private for now; see [KomaBot importer status](#komabot-importer-status).
+
+## Layout
+
+```
+catalog.json                  generated index of the templates
+packages/<slug>.md            generated one-file playbook for each template
+teams/<slug>/
+  team.md | bot.md            the template; exactly one of the two
+  skills/<name>/SKILL.md      skills the bots use
+  avatars/<key>.webp          optional pictures (.png and .jpg also work, 64 KB at most)
+  README.md                   for people browsing GitHub; generated when you don't write one
+  team.komateam.json          generated team file
+scripts/                      build, validation and output checks
+schema/                       JSON Schema for the generated team file
+docs/ADAPTING.md              how to bring in an idea from elsewhere
+docs/KOMA_COMPATIBILITY.md    importer status: what KomaBot's current importer would need
+FORMAT.md                     the template format in full
+```
+
+The template folder is the source of truth. `catalog.json`, `packages/<slug>.md`, `team.komateam.json` and a
+generated `README.md` come from `npm run catalog`. Don't edit them by hand.
+
+## A template
+
+A template is a Markdown file with YAML frontmatter, then a readable body. Use `team.md` for a department of bots and
+`bot.md` for one bot. The frontmatter holds the fields KomaBot uses for a bot or a team, so a template maps
+straight onto what KomaBot creates.
+
+```md
+---
+komabot: 2
+name: Release Desk
+tagline: Plan a release, check it, and say whether it is ready.
+category: Engineering
+outcomes:
+  - A release plan with owners.
+  - A go or no-go note with the evidence behind it.
+requirements:
+  apps:
+    - label: GitHub
+      reason: Read issues and pull requests.
+team:
+  leader: lead
+agents:
+  - key: lead
+    name: Wren
+    title: Chief of Staff
+    soul: |
+      You plan releases. Ask for the goal first. Never publish anything without approval.
+    appearance:
+      color: blue
+      mascotBody: cursor
+    skills:
+      - release-checklist
+---
+
+# Release Desk
+...
+```
+
+Every field is listed in [FORMAT.md](FORMAT.md). The short version:
+
+- **Listing:** `name`, `tagline`, `summary`, `category`, `outcomes`, `setupMinutes`, `author`, `license`, `tags`.
+- **Bots:** `agents[]` with a `key`, `name`, `title`, `description`, `soul` (standing instructions), `skills`, `playbooks` and `appearance`.
+- **Teamwork:** `team.leader`, `rooms`, `routines`, `playbooks`, `examples`.
+- **Setup:** `requirements.apps` names the apps a person connects themselves. Nothing here holds a key or a login.
+
+Routines always arrive paused (`enabledAfterInstall: false`). KomaBot never turns one on for you.
+
+### Skills
+
+`skills/<name>/SKILL.md` follows the Agent Skills layout: frontmatter with `name` (the folder name) and a
+one-line `description`, then the instructions. Keep each field on one line; the scripts read them that way.
+
+### Look and feel
+
+Each bot picks how it looks with `appearance`:
+
+- `color`: `green`, `blue`, `red`, `orange`, `purple`, `cyan`, `pink`, `yellow`, `teal`, `coral`, `silver` or `chrome`.
+  A bot with no color gets one picked from its template and key, so it keeps the same one.
+- `mascotBody`: Koma (`cursor`) is the default mascot. Other bodies are `blob`, `circle`, `squircle`, `capsule`, `drop`,
+  `shield`, `hexagon`, `diamond`, `star`, `waddle`, `droplet`, `cloud`, `bean`, `onigiri`, `peanut`, `pebble`,
+  `tiltedSquare`, `jelly`, `gem`, `gear` and `heart`.
+- `mascotExpression`: a short word for the face, such as `focused` or `curious`.
+- `avatar`: a picture in `avatars/`, shown in the catalog. The generated playbook doesn't carry pictures yet.
+
+## Add a team
+
+1. Create `teams/<slug>/` with `team.md` or `bot.md`. The folder name is the slug: lowercase letters, digits and `-`.
+2. Add `skills/<name>/SKILL.md` for each skill, and `avatars/` if you want pictures.
+3. Run `npm run catalog`. It writes `catalog.json`, `packages/<slug>.md` and the team file.
+4. Run `npm test`, then work through the checklist below.
+5. Commit the folder and the generated files together.
+
+```sh
+npm install
+npm run catalog   # write the generated files
+npm test          # build check, validation and output check; writes nothing
+npm run test:scripts   # tests for the scripts themselves
+```
+
+Use Node.js 22 or newer.
+
+## Bring in an idea from elsewhere
+
+Write the template yourself. Take the roles and the way of working, then put them in your own words, in KomaBot's
+voice, and replace app-specific wording with plain wording. Don't paste another project's text. Steps are in
+[docs/ADAPTING.md](docs/ADAPTING.md).
+
+### Checklist
+
+**Safety**
+
+- [ ] The bots ask before they send, publish, spend, delete or change a schedule.
+- [ ] No executable files, encoded payloads, or instructions that download and run code.
+- [ ] Apps are listed as requirements only. Naming an app never counts as permission to use it.
+- [ ] Routines say `enabledAfterInstall: false`.
+
+**Secrets and private data**
+
+- [ ] No keys, tokens, cookies, passwords or private keys. `npm run validate` scans for common patterns, but read the files too.
+- [ ] No personal data, chat history, memory, local paths or private model ids.
+
+**Rights**
+
+- [ ] You wrote the text, or know its license and may use it.
+- [ ] If copied text would need a third-party notice, stop and ask the maintainer. This repository carries no such notices.
+- [ ] Names, logos and likenesses of real people or companies are reviewed. Nothing claims to be official.
+
+**Quality**
+
+- [ ] Each bot has a distinct job and clear instructions.
+- [ ] The template is useful on its own, with no hidden setup.
+- [ ] `npm test` passes.
+
+## KomaBot importer status
+
+This library has its own format identifiers: `komabot.catalog` for `catalog.json`, `komabot.team` for
+`team.komateam.json`, `komabot: 1` for the one-file playbooks, `komabot: 2` for template files, and the
+`runOn` values `koma` and `cloud`. Details are in [docs/KOMA_COMPATIBILITY.md](docs/KOMA_COMPATIBILITY.md).
+
+- **Current importer:** KomaBot's current importer reads an earlier format with different identifiers. It can't read
+  this library as it is and would need updating first. Nothing here is tested against it.
+- **Limits:** at most 100 templates, `catalog.json` at most 256,000 bytes, each playbook at most 1,000,000 bytes.
+  `npm test` checks these (`scripts/check-outputs.mjs`).
+- **Private repository:** `raw.githubusercontent.com` doesn't serve private repositories to anonymous requests.
+  While this repository is private, an importer needs credentials to read it.
+
+What the generated playbook keeps: bots, standing instructions (`soul`), skills (up to 20 per template), rooms,
+paused routines, playbooks and examples. What it leaves out: avatar pictures. A template with more than 20 skills
+still builds, with a warning, and its playbook lists the skills without their instructions.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as described in [SECURITY.md](SECURITY.md).
+
+## License
+
+Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE). The KomaBot name and mascot are covered by the
+trademark note in KomaBot's `LICENSING.md`; the license doesn't grant trademark rights.

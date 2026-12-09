@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:komabot-teams:schema:team-file-v1",
+  "title": "KomaBot team file (version 1)",
+  "description": "The team.komateam.json file the build writes into each template folder. It is used when a catalog entry has no one-file playbook.",
+  "type": "object",
+  "required": ["format", "version", "team"],
+  "additionalProperties": false,
+  "properties": {
+    "format": { "const": "komabot.team" },
+    "version": { "const": 1 },
+    "team": {
+      "type": "object",
+      "required": ["name", "members", "room"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "description": { "type": "string", "maxLength": 2000 },
+        "members": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 200,
+          "items": {
+            "type": "object",
+            "required": ["key", "name", "appearance"],
+            "additionalProperties": false,
+            "properties": {
+              "key": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$", "maxLength": 64 },
+              "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+              "title": { "type": "string", "maxLength": 200 },
+              "description": { "type": "string", "maxLength": 4000 },
+              "soul": { "type": "string", "description": "Standing instructions, at most 24,000 bytes." },
+              "appearance": {
+                "type": "object",
+                "required": ["color"],
+                "additionalProperties": false,
+                "properties": {
+                  "color": {
+                    "enum": ["green", "blue", "red", "orange", "purple", "cyan", "pink", "yellow", "teal", "coral", "silver", "chrome"]
+                  },
+                  "mascotExpression": { "type": "string", "maxLength": 80 },
+                  "mascotBody": { "type": "string", "maxLength": 40 }
+                }
+              }
+            }
+          }
+        },
+        "room": {
+          "type": "object",
+          "required": ["name", "bulletin", "defaultResponder"],
+          "additionalProperties": false,
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+            "bulletin": { "type": "string", "maxLength": 12000 },
+            "defaultResponder": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": ["kind", "member"],
+                  "additionalProperties": false,
+                  "properties": { "kind": { "const": "member" }, "member": { "type": "string", "maxLength": 64 } }
+                },
+                {
+                  "type": "object",
+                  "required": ["kind"],
+                  "additionalProperties": false,
+                  "properties": { "kind": { "enum": ["everyone", "mentions"] } }
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
