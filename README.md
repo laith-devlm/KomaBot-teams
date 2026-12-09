@@ -23,10 +23,12 @@ teams/<slug>/
   avatars/<key>.webp          optional pictures (.png and .jpg also work, 64 KB at most)
   README.md                   for people browsing GitHub; generated when you don't write one
   team.komateam.json          generated team file
-scripts/                      build, validation and output checks
+registry/                     maintainer-owned lists: official and featured templates, revoked releases
+scripts/                      build, validation, output checks and the pull request guard
 schema/                       JSON Schema for the generated team file
 docs/ADAPTING.md              how to bring in an idea from elsewhere
 docs/KOMA_COMPATIBILITY.md    importer status: what KomaBot's current importer would need
+docs/ROADMAP-SECURITY.md      open security work, and the GitHub settings to turn on
 FORMAT.md                     the template format in full
 ```
 
@@ -42,7 +44,11 @@ straight onto what KomaBot creates.
 ```md
 ---
 komabot: 2
+release: 1.0.0
 name: Release Desk
+author:
+  name: Your Name
+  github: your-github-name
 tagline: Plan a release, check it, and say whether it is ready.
 category: Engineering
 outcomes:
@@ -95,7 +101,7 @@ Each bot picks how it looks with `appearance`:
   `shield`, `hexagon`, `diamond`, `star`, `waddle`, `droplet`, `cloud`, `bean`, `onigiri`, `peanut`, `pebble`,
   `tiltedSquare`, `jelly`, `gem`, `gear` and `heart`.
 - `mascotExpression`: a short word for the face, such as `focused` or `curious`.
-- `avatar`: a picture in `avatars/`, shown in the catalog. The generated playbook doesn't carry pictures yet.
+- `avatar`: a picture in `avatars/`, listed in the catalog. The generated playbook doesn't carry pictures yet.
 
 ## Add a team
 
@@ -139,6 +145,7 @@ voice, and replace app-specific wording with plain wording. Don't paste another 
 - [ ] You wrote the text, or know its license and may use it.
 - [ ] If copied text would need a third-party notice, stop and ask the maintainer. This repository carries no such notices.
 - [ ] Names, logos and likenesses of real people or companies are reviewed. Nothing claims to be official.
+- [ ] `author.github` is your GitHub user name, and `release` is raised when you change a template.
 
 **Quality**
 
@@ -159,9 +166,19 @@ This library has its own format identifiers: `komabot.catalog` for `catalog.json
 - **Private repository:** `raw.githubusercontent.com` doesn't serve private repositories to anonymous requests.
   While this repository is private, an importer needs credentials to read it.
 
-What the generated playbook keeps: bots, standing instructions (`soul`), skills (up to 20 per template), rooms,
-paused routines, playbooks and examples. What it leaves out: avatar pictures. A template with more than 20 skills
-still builds, with a warning, and its playbook lists the skills without their instructions.
+What the generated playbook keeps: bots, standing instructions (`soul`), every skill with its instructions, rooms,
+paused routines, playbooks and examples. What it leaves out: avatar pictures. A template that would need more than 20
+skills, or more than 1 MB, doesn't build; the build never drops skills.
+
+## Official and community templates
+
+`registry/official.json`, which only maintainers change, decides which templates are **official** and which are
+featured. Everything else is **community**. A template can't call itself official, featured or verified, and a tier
+is a label, not a permission: an official template gets no extra access in KomaBot.
+
+Each catalog entry carries the template `version` and the SHA-256 of its generated files. Fetch the library at a
+pinned commit and check the hashes, so what you install is what was reviewed. Unsafe releases are revoked in
+`registry/revoked.json` and drop out of the catalog; see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

@@ -17,7 +17,10 @@ teams/<slug>/
 - `<slug>`: lowercase letters, digits and `-`, up to 63 characters, starting with a letter or digit.
 - `team.md` holds a department of 1–50 bots. `bot.md` holds exactly one bot.
 - Nothing else is allowed in the folder: no links, no scripts, no other file types. A folder is at most 4 MB and 300 files.
-- Text files can't contain invisible Unicode characters, keys or tokens, or a download piped into a shell.
+- Text files are scanned (`scripts/lib/scan.mjs`) for keys and tokens, invisible Unicode, HTML comments, and wording that
+  bypasses approvals, hides actions, sends data or credentials out, grants the bot more access, turns routines on, adds
+  MCP servers, reads credential files or runs dangerous commands. The scan is an aid for reviewers, not a guarantee:
+  a maintainer reads every contribution before it is merged.
 
 ## Frontmatter
 
@@ -30,13 +33,13 @@ teams/<slug>/
 | `tagline` | yes | One line, up to 160 characters. Used as the catalog summary. |
 | `summary` | no | Up to 2,000 characters. Defaults to the tagline. |
 | `category` | no | Up to 80 characters. Defaults to `Community`. |
-| `release` | no | `1.2.3`. Defaults to `1.0.0`. |
+| `release` | yes | The template version, `1.2.3`. Raise it whenever the template changes; CI checks this on pull requests. |
 | `outcomes` | no | 1–12 lines of up to 240 characters. Defaults to the tagline. |
 | `setupMinutes` | no | 1–240. Defaults to 5. |
-| `author` | no | `name` (up to 100) and an optional `https` `url`. Defaults to `KomaBot Teams`. |
+| `author` | yes | `name` (up to 100), `github` (your GitHub user name) and an optional `https` `url`. Community templates need `github`, and it must match the pull request author. Names that claim to be KomaBot are reserved for official templates. |
 | `license` | no | Up to 80 characters. Defaults to `Apache-2.0`. |
 | `tags` | no | Up to 30 short strings. |
-| `featured` | no | `true` or `false`. |
+| `featured`, `official`, `verified`, `tier`, `publisher`, `trusted`, `badge` | not allowed | Maintainers decide tier and featured status in `registry/official.json`. |
 | `requirements.apps` | no | Up to 30 of `label`, `reason` (up to 240), optional `slug`, optional `optional: true`. |
 | `requirements.capabilities` | no | Up to 20 short strings. |
 | `team.name`, `team.brief`, `team.leader` | no | The leader is a bot `key`. `brief` is up to 12,000 characters. |
@@ -90,7 +93,8 @@ Up to 12 of `title` (120), `input` (4,000) and `output` (8,000).
 
 `skills/<name>/SKILL.md` starts with `---`, then `name` (the folder name), `description` (one line, up to 1,024 characters)
 and optionally `license` and `compatibility`, then `---` and the instructions. The file is at most 256 KB. A skill that no
-bot lists is skipped, with a warning.
+bot lists is an error. A template uses at most 20 skills, and a bot at most 20; the build fails rather than ship a
+package without some of them.
 
 ## Generated files
 
@@ -99,6 +103,29 @@ bot lists is skipped, with a warning.
 - `packages/<slug>.md`: the one-file playbook (`komabot: 1`). Without a body of your own it gets a standard readable body.
 - `teams/<slug>/team.komateam.json`: the team file.
 - `teams/<slug>/README.md`: only when you didn't write one.
-- `catalog.json`: all templates, sorted by slug.
+- `catalog.json`: all templates, sorted by slug. Revoked releases (`registry/revoked.json`) are left out.
 
 A hand-written file with a generated file's name is an error.
+
+## Catalog entries
+
+Each entry in `catalog.json` has, besides the names and paths:
+
+- `version`: the template's `release`.
+- `tier`: `official` when `registry/official.json` lists the slug, otherwise `community`. Templates can't set it.
+- `featured`: `true` only when `registry/official.json` lists the slug under `featured`.
+- `author`: `{ name, github }` from the template.
+- `sha256`: `{ package, manifest }`, the hex SHA-256 of `packages/<slug>.md` and `teams/<slug>/team.komateam.json`.
+
+The catalog doesn't name a commit. A reader fetches the catalog and the files from one pinned commit SHA (not a branch
+name) and checks each file against its hash before showing or installing it. The build check fails when a hash doesn't
+match a fresh build, and `scripts/check-outputs.mjs` checks the files on disk against the hashes.
+
+## Registry
+
+`registry/` belongs to the maintainers (see `.github/CODEOWNERS`).
+
+- `registry/official.json`: `{ format: komabot.registry, version: 1, maintainers, official, featured }`.
+  `maintainers` are GitHub user names the pull request guard treats as maintainers.
+- `registry/revoked.json`: `{ format: komabot.revoked, version: 1, revoked: [{ slug, release?, sha256?, reason, date }] }`.
+  An entry without `release` and `sha256` revokes every release of that slug. See [SECURITY.md](SECURITY.md).

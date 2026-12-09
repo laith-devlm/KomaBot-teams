@@ -14,8 +14,10 @@ first. Nothing in this repository is tested against it.
 | `teams/<slug>/team.md`, `bot.md` | frontmatter `komabot: 2` (the source format; the build reads it) |
 | Routines | `runOn` is `koma` or `cloud` |
 
-An importer loads a catalog entry's `package` when it has one, otherwise its `manifest`. Extra catalog fields
-(`folder`, `kind`, `main`, `license`, `author`, `avatars`) are for people and tools.
+An importer loads a catalog entry's `package`. Each entry also has `version`, `tier` (`official` or `community`, from
+`registry/official.json`), optional `featured`, `author` (`{ name, github }`) and `sha256` (`{ package, manifest }`,
+hex). An importer should fetch at a pinned commit SHA and refuse a file whose hash doesn't match. Extra catalog
+fields (`folder`, `kind`, `main`, `license`, `avatars`) are for people and tools.
 
 ## Format rules the scripts check
 
@@ -45,4 +47,7 @@ format. It doesn't show that any KomaBot release can import them.
 - **Address:** the current importer fetches `https://raw.githubusercontent.com/laith-devlm/komabot-teams/main/catalog.json`
   (lowercase). The repository is named `KomaBot-teams`.
 - **Private repository:** the current importer sends no credentials, so a private repository returns 404 to it.
-- **Template folders:** reading `teams/<slug>/` directly would carry avatars and more than 20 skills per template.
+- **Template folders:** reading `teams/<slug>/` directly would carry avatar pictures, which the playbook leaves out.
+- **Integrity, tiers and revocation:** pin a commit, check `sha256`, show `tier`, and honor `registry/revoked.json`.
+
+The full list of KomaBot changes is in [ROADMAP-SECURITY.md](ROADMAP-SECURITY.md).
