@@ -1,45 +1,43 @@
 # Security roadmap
 
 What this repository enforces today is in [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). This
-page lists what is still open: GitHub settings a maintainer has to turn on, format work, and the KomaBot 0.2.67
-behavior that is enabled versus what is still only proposed. The importer boundary is in
+page lists what is still open: format work, and the KomaBot 0.2.67 behavior that is enabled versus what is still only
+proposed. The required GitHub checks are on. The importer boundary is in
 [KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY.md).
 
-## 1. GitHub settings to turn on (maintainer, by hand)
+## 1. GitHub settings that bind `main`
 
-**Status: workflow configured; the ruleset below is what makes it bind a merge.** `.github/workflows/validate.yml`
-runs `validate` on pull requests and on pushes to `main`, and `pr-guard` on pull requests. The token is read-only
-(`contents: read`). A direct push to `main` bypasses pre-merge pull request checks and `pr-guard`. It does not skip
-`validate`: that job is triggered on the push and can report afterward. Required reviews, required status checks, and
-a block on direct and force pushes are the ruleset below, not something these files turn on.
+**Status: on.** `.github/workflows/validate.yml` runs `validate` on pull requests and on pushes to `main`, and
+`pr-guard` on pull requests. The token is read-only (`contents: read`). The checks ruleset requires those jobs and a
+pull request, blocks force pushes and deletions, and has an empty bypass list. A direct push is not a merge path.
+`validate` remains configured for a push to `main` and can report afterward; it does not replace the pre-merge checks.
+Required `validate` and `pr-guard` have passed on the publication pull request.
 
 Why the settings matter: on `pull_request`, GitHub runs the pull request's own copy of
 `.github/workflows/validate.yml`. A pull request can rewrite the `pr-guard` job to always pass, delete it, or add a
 workflow of its own. The scope check flags any change under `.github/` by a non-maintainer, but a rewritten workflow
-simply doesn't run it. Only a required status check plus a required Code Owners review closes this: the rewritten
-workflow can still report a green `pr-guard`, but the change to `.github/` can't merge without the maintainer's
-review. The maintainer must therefore read every change to `.github/`, `scripts/`, `registry/` and package files
-before approving.
+simply doesn't run it. A green workflow is not enough for an outside submission, because a separate ruleset requires
+a Code Owner review. `.github/CODEOWNERS` names the reviewer; the file alone does not enforce that review. The checks
+ruleset requires `validate` and `pr-guard`. The review ruleset's GitHub exception is an account exception for the sole
+owner. Repository policy limits it to the owner's own pull requests, and it does not skip the checks. The maintainer
+still reads every change to `.github/`, `scripts/`, `registry/` and package files before approving their own pull
+request.
 
-The workflow and `.github/CODEOWNERS` only protect `main` once these are on. Settings → Rules → Rulesets → New branch
-ruleset (or Settings → Branches → branch protection rule):
+The active rulesets are the requirements below. `.github/CODEOWNERS` is unchanged. Settings → Rules → Rulesets:
 
 - Target: the default branch (`main`). Enforcement: Active.
 - **Restrict deletions** and **Block force pushes**.
-- **Require a pull request before merging**: 1 approval, **Require review from Code Owners**, dismiss stale approvals
-  when new commits are pushed, require approval of the most recent push, and require conversation resolution.
+- **Require a pull request before merging.** Outside submissions need a Code Owner review from the separate review
+  ruleset. `.github/CODEOWNERS` names the reviewer; the file alone does not enforce it. The GitHub exception on that
+  ruleset is an account exception for the sole owner. Repository policy limits its use to the owner's own pull
+  requests, so a solo maintainer can submit those without a second reviewer. That exception does not bypass
+  `validate` or `pr-guard`.
 - **Require status checks to pass**, with the branch up to date: `validate` and `pr-guard` (job names in
-  `.github/workflows/validate.yml`). Set the source of both checks to **GitHub Actions**, so another app can't
-  report them.
-- Bypass list: only the repository admin, and only if needed for emergencies.
-- Settings → Actions → General: **Require approval for all outside collaborators** (fork pull request workflows), and
-  workflow permissions **Read repository contents**. Don't allow Actions to create or approve pull requests.
-- Settings → Code security: turn on **Private vulnerability reporting**, **Secret scanning** and **Push protection**
-  where the plan allows.
-
-When that ruleset is active, open one test pull request from a second account that edits
-`.github/workflows/validate.yml` and confirm it can't merge without your review, then one that only adds a template
-and confirm `pr-guard` passes.
+  `.github/workflows/validate.yml`). Their source is **GitHub Actions**, so another app can't report them.
+- Bypass list for those checks: empty.
+- Settings → Actions → General: **Require approval for all outside collaborators** is on for fork pull request
+  workflows. Workflow permissions stay **Read repository contents**. Actions cannot create or approve pull requests.
+- Settings → Code security: **Private vulnerability reporting**, **Secret scanning**, and **Push protection** are on.
 
 Optional, later: a guard on `pull_request_target` runs the base branch's copy of the workflow, so a pull request can't
 rewrite it. It is safe only while the job keeps a read-only token, uses no secrets and no cache writes, and treats the
@@ -78,16 +76,17 @@ Don't remove the caps. They bound what an importer downloads and parses from an 
 ## 4. Cross-repository tests (item 08)
 
 `scripts/check-outputs.mjs` is an independent copy of the rules, not KomaBot's parser. KomaBot 0.2.67 has its own
-local checks for the pinned commit and for synthetic registry fixtures. Those checks do not fetch this private
-repository, and this repository's workflow does not check out KomaBot. A local fixture pass is not anonymous or live
-evidence.
+local checks for the pinned commit and for synthetic registry fixtures. Those checks do not fetch GitHub, and this
+repository's workflow does not check out KomaBot. A local fixture pass is not the anonymous fetch.
+
+An anonymous client has fetched this public repository at the approved pin. That fetch is recorded in
+[KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY.md). It refused an unlisted package. It did not run the malicious fixtures.
 
 Still open:
 
 - A CI job here that checks out a pinned KomaBot commit and runs its catalog and package parsers against this
   repository's generated files (every template, plus the fixtures in `scripts/tests/fixtures/`).
-- The reverse, as anonymous or live evidence: a fetch with no credential of this library at the approved pin, once
-  the repository can be read that way, plus refusal of the malicious fixtures.
+- Refusal of those malicious fixtures by that cross-repository job.
 
 ## 5. KomaBot 0.2.67: enabled, and still proposed
 
@@ -95,7 +94,8 @@ KomaBot 0.2.67, install pin `70f52bf7a46e049e5dc4cf7ea3d4b08ecf384362`, is the o
 through D, excluding D04. This repository does not change KomaBot. The notes below are that activation's boundary,
 not a second importer. Detail is in [KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY.md).
 
-Enabled in that build, and checked locally rather than by an anonymous live fetch:
+Enabled in that build. The pinned fetch was also made anonymously, with no token. Runtime provider grants, Stop, and
+live withdrawal events were not part of that fetch:
 
 1. **Pinned catalog and verified package.** Install and catalog listing use the pin above. The playbook hash must
    match the catalog and `registry/releases.json`. Tier, author, and revocation are part of that check. The label is
@@ -114,9 +114,8 @@ Enabled in that build, and checked locally rather than by an anonymous live fetc
 
 Not established at this pin:
 
-- Live provider grant, revocation, and Stop.
-- Anonymous or live evidence while this repository is private. A failed anonymous fetch is the expected closed
-  failure, not a successful import. Do not add an embedded token or a keychain workaround to paper over that.
+- A live provider grant, revocation, Stop, or a live withdrawal event. The anonymous snapshot read is not one of
+  those. Do not add an embedded token. The public fetch sends none.
 - D04.
 - A signed catalog. The commit and the hashes remain the trust anchor.
 - Avatar bytes. `pictureSha256` is recorded here; the protected install does not fetch or show those files.
@@ -133,25 +132,26 @@ Still proposed, and not part of the approved activation:
 - Tool-layer enforcement of untrusted soul, skill, and playbook text: approval for shell, filesystem outside the
   bot's folder, computer control, connected apps, network uploads, and any send, publish, spend, or delete. No
   automatic credential access or dependency installs.
-- A public repository, so an anonymous fetch can succeed. That is an owner visibility change, not a credential.
 
 ## 6. Unresolved risks
 
-- **Pre-merge checks are not the push job** (section 1). Without the ruleset, a pull request can rewrite its own
-  copy of the workflow, and a direct push to `main` bypasses pull request review and `pr-guard`. `validate` is still
-  triggered on that push and can report afterward. The ruleset's required pull request and required checks are what
-  close that gap.
+- **A pull request still runs its own workflow copy** (section 1). A green workflow is not enough for an outside
+  submission: the separate review ruleset requires a Code Owner review. `.github/CODEOWNERS` names the reviewer; the
+  file alone does not enforce it. The review ruleset's GitHub exception is an account exception for the sole owner.
+  Repository policy limits it to the owner's own pull requests, and it does not skip `validate` or `pr-guard`. A
+  direct push or force push is blocked. `validate` remains configured for a push to `main` and is not a substitute
+  for those pre-merge checks.
 - The same guard is also run locally (`scripts/tests/pr-attacks.test.mjs` runs it the way CI does, against real git
   clones).
 - The content scan and the legacy-identifier guard can be worded around; maintainer review is the control.
 - `catalog.json` isn't signed. Its integrity rests on fetching it from a pinned commit SHA over HTTPS; anyone with
   push access to `main` can publish a new catalog with new hashes. Signing (for example a detached signature with a
-  key outside GitHub) would be the next step if the library goes public at scale.
-- The ledger's append-only rule is checked on pull requests only. A maintainer pushing directly to `main` could rewrite
-  it; the ruleset's "require a pull request" closes that.
+  key outside GitHub) would be the next step if the library is used at scale.
+- The ledger's append-only rule is checked on pull requests. The ruleset requires a pull request and blocks a force
+  push, so a direct rewrite of `main` is not an open path.
 - Maintainers aren't checked for author changes or official-only rules; they are trusted, and their pull requests
   skip the base-script validation step (the `validate` job still runs on their branch).
 - Symlink tests skip on systems that can't create symlinks (Windows without developer mode); CI on Linux runs them.
 - KomaBot 0.2.67 reads this format, verifies the package and the release ledger, and honors revocation as a pinned
-  install check plus an immutable withdrawal feed (section 5). That is not live provider grant, revocation, or Stop,
-  and it is not anonymous evidence while this repository is private.
+  install check plus the immutable withdrawal snapshot at the current `main` pin (section 5). That is not a runtime
+  provider grant, revocation, Stop, or a live withdrawal event.

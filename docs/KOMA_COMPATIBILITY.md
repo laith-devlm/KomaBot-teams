@@ -2,11 +2,11 @@
 
 **Status: approved for KomaBot 0.2.67, pinned, receipt-only.** The approved activation is SPEC A through D, excluding
 D04. Install and the catalog listing use commit `70f52bf7a46e049e5dc4cf7ea3d4b08ecf384362`. A fresh resolution of
-the approved GitHub ref `refs/heads/main` is the immutable withdrawal feed, not the install pin. Local checks of that
-behavior are not an anonymous or live fetch of this private repository.
+the approved GitHub ref `refs/heads/main` is the immutable withdrawal feed, not the install pin. This repository is
+public. An anonymous client, with no token, resolved current `main` to that same pin, fetched all 11 packages in 16
+HTTPS requests that each returned 200, checked the package, ledger, and checksums, and refused an unlisted package.
 
-Nothing here embeds a credential or a private-access workaround. An anonymous request fails closed while the
-repository is private.
+Nothing here embeds a credential or a private-access workaround. Requests still send no token.
 
 ## Format identifiers
 
@@ -32,8 +32,8 @@ bytes are not part of the protected install.
 
 `scripts/check-outputs.mjs` is a second, independent copy of these rules. It doesn't import KomaBot's code or the
 other scripts, and it runs against the generated files on every `npm test`. Passing it shows the files follow this
-format. It does not fetch GitHub, and it is not KomaBot's test suite. KomaBot 0.2.67's local checks are a separate
-result from an anonymous or live fetch.
+format. It does not fetch GitHub, and it is not KomaBot's test suite. The anonymous fetch of the pin, below, is a
+separate result.
 
 - **Catalog:** at most 256,000 bytes and 100 teams. Slugs match `^[a-z0-9][a-z0-9-]*$`, up to 80 characters, unique.
   `name` (100), `summary` (300), `category` (80), `outcome` (300); `members` is 1–200; `requires.apps` up to 30.
@@ -72,14 +72,10 @@ result from an anonymous or live fetch.
 
 ## What this pin does not establish
 
-- An anonymous or live fetch. This repository is private, so those requests fail closed until an owner changes
-  visibility. Local tests are not that evidence.
-- A live provider grant, revocation, or Stop. Paused routines and unconfigured MCP slots are import defaults, not
-  those live provider actions. Stopping a running provider session has not been verified at this pin.
+- A live withdrawal event, a runtime provider grant, or Stop. The anonymous read of the current withdrawal snapshot
+  is not one of those. Paused routines and unconfigured MCP slots are import defaults, not those live actions.
 - D04. The approved activation excludes it. The import defaults above are not D04.
 - Pictures. The playbook still omits avatar files. Reading `teams/<slug>/` is not the protected path.
-- A ruleset that makes `validate` and `pr-guard` required before merge. The workflow is configured. A direct push
-  bypasses pre-merge pull request checks and `pr-guard`; `validate` still runs on a push to `main` and can report
-  afterward. See [ROADMAP-SECURITY.md](ROADMAP-SECURITY.md).
 
-What remains proposed, including GitHub settings, is in [ROADMAP-SECURITY.md](ROADMAP-SECURITY.md).
+What remains proposed is in [ROADMAP-SECURITY.md](ROADMAP-SECURITY.md). The required checks and Code Owner review are
+already on; see that page's section 1.

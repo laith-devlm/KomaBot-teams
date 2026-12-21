@@ -10,7 +10,7 @@ Pick one in KomaBot, review the draft, then create it.
 </div>
 
 This repository is a template library for **Templates** in KomaBot. An importer reads `catalog.json` to list the
-templates and loads one when you choose it. It is private for now; see [KomaBot importer status](#komabot-importer-status).
+templates and loads one when you choose it. It is public; see [KomaBot importer status](#komabot-importer-status).
 
 ## Layout
 
@@ -166,18 +166,19 @@ the catalog hash and `registry/releases.json`, and a revoked release is refused.
 `unsigned-registry-verified`: the commit and the hashes are the trust anchor, not a separate signature.
 
 A withdrawal refresh is separate from that pin. It resolves the approved GitHub ref `refs/heads/main` to a commit
-SHA, then reads `registry/revoked.json` and the release ledger from that immutable commit. Local checks cover that
-resolution. They are not an anonymous fetch of this private repository, and they are not a live provider grant,
-revocation, or Stop.
+SHA, then reads `registry/revoked.json` and the release ledger from that immutable commit. An anonymous client
+resolved current `main` to that same pin and read that snapshot. That read is not a live withdrawal event, and it is
+not a live provider grant, revocation, or Stop.
 
 - **Limits:** at most 100 templates, `catalog.json` at most 256,000 bytes, each playbook at most 1,000,000 bytes.
   `npm test` checks these (`scripts/check-outputs.mjs`).
-- **No credentials.** Requests send no token, and there is no private-access workaround. While this repository is
-  private, an anonymous fetch fails closed. Making it public is an owner setting, not a change in these files. A
-  direct GitHub URL for this repository is not an install path; that route stays disabled so it cannot bypass the pin.
+- **No credentials.** Requests send no token, and there is no private-access workaround. An anonymous client fetched
+  the pinned commit: all 11 packages, 16 HTTPS requests, each 200, with the package, ledger, and checksums checked,
+  and an unlisted package refused. A direct GitHub URL for this repository is not an install path; that route stays
+  disabled so it cannot bypass the pin.
 - **Import defaults.** A protected import creates routines paused. An MCP connection is an unconfigured slot with no
-  credentials, or it is refused. That is not a provider grant. Live provider grant, revocation, and Stop are a
-  separate, unverified question, as is D04.
+  credentials, or it is refused. That is not a provider grant. Runtime provider grants, Stop, and live withdrawal
+  events remain unqualified, as does D04.
 
 What the generated playbook keeps: bots, standing instructions (`soul`), every skill with its instructions, rooms,
 paused routines, playbooks and examples. What it leaves out: avatar pictures. A template that would need more than 20
