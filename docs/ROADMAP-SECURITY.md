@@ -1,14 +1,17 @@
 # Security roadmap
 
 What this repository enforces today is in [SECURITY.md](../SECURITY.md) and [CONTRIBUTING.md](../CONTRIBUTING.md). This
-page lists what is still open: GitHub settings a maintainer has to turn on, format work, and the changes KomaBot itself
-needs before it can offer these templates safely.
+page lists what is still open: GitHub settings a maintainer has to turn on, format work, and the KomaBot 0.2.67
+behavior that is enabled versus what is still only proposed. The importer boundary is in
+[KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY.md).
 
 ## 1. GitHub settings to turn on (maintainer, by hand)
 
-**Status (9 December 2026): not on.** GitHub Actions doesn't run on this account until its billing is fixed, and no
-ruleset exists yet, so none of the checks below binds anything on GitHub today. Everything in this section is code
-that waits for these settings.
+**Status: workflow configured; the ruleset below is what makes it bind a merge.** `.github/workflows/validate.yml`
+runs `validate` on pull requests and on pushes to `main`, and `pr-guard` on pull requests. The token is read-only
+(`contents: read`). A direct push to `main` bypasses pre-merge pull request checks and `pr-guard`. It does not skip
+`validate`: that job is triggered on the push and can report afterward. Required reviews, required status checks, and
+a block on direct and force pushes are the ruleset below, not something these files turn on.
 
 Why the settings matter: on `pull_request`, GitHub runs the pull request's own copy of
 `.github/workflows/validate.yml`. A pull request can rewrite the `pr-guard` job to always pass, delete it, or add a
@@ -34,10 +37,9 @@ ruleset (or Settings → Branches → branch protection rule):
 - Settings → Code security: turn on **Private vulnerability reporting**, **Secret scanning** and **Push protection**
   where the plan allows.
 
-GitHub Actions also needs working billing or spending limits on the account; until then no job runs.
-
-Once Actions runs, open one test pull request from a second account that edits `.github/workflows/validate.yml` and
-confirm it can't merge without your review, then one that only adds a template and confirm `pr-guard` passes.
+When that ruleset is active, open one test pull request from a second account that edits
+`.github/workflows/validate.yml` and confirm it can't merge without your review, then one that only adds a template
+and confirm `pr-guard` passes.
 
 Optional, later: a guard on `pull_request_target` runs the base branch's copy of the workflow, so a pull request can't
 rewrite it. It is safe only while the job keeps a read-only token, uses no secrets and no cache writes, and treats the
@@ -46,11 +48,11 @@ in such a job gives fork code a token in the base repository's context.
 
 ## 2. A complete package format (item 07)
 
-Today the one-file playbook carries bots, souls, every skill, rooms, paused routines, playbooks and examples, but not
-avatar pictures, and `team.komateam.json` carries only members and one room. Depending on which file an importer
-reads, a person gets less than the template offers.
+The approved importer reads the current one-file playbook from the pinned commit. That playbook carries bots, souls,
+every skill, rooms, paused routines, playbooks and examples, but not avatar pictures, and `team.komateam.json` carries
+only members and one room. A protected install does not read the template folder, so a person does not get the pictures.
 
-Proposal, to agree with the KomaBot importer before building it:
+A fuller package is still a proposal, not part of the 0.2.67 pin:
 
 - One distribution file per template (a `komabot: 2` package) that carries everything, including avatars as bounded
   base64 (64 KB each, already the folder limit) with their own SHA-256.
@@ -75,55 +77,72 @@ Don't remove the caps. They bound what an importer downloads and parses from an 
 
 ## 4. Cross-repository tests (item 08)
 
-`scripts/check-outputs.mjs` is an independent copy of the rules, not KomaBot's parser. Once KomaBot reads the
-`komabot.*` format:
+`scripts/check-outputs.mjs` is an independent copy of the rules, not KomaBot's parser. KomaBot 0.2.67 has its own
+local checks for the pinned commit and for synthetic registry fixtures. Those checks do not fetch this private
+repository, and this repository's workflow does not check out KomaBot. A local fixture pass is not anonymous or live
+evidence.
 
-- Add a CI job here that checks out a pinned KomaBot commit and runs its real catalog and package parsers against
-  this repository's generated files (every template, plus the fixtures in `scripts/tests/fixtures/`).
-- Add the reverse test in KomaBot: a pinned commit of this library must import cleanly, and the malicious fixtures
-  must be refused.
+Still open:
 
-## 5. Changes needed in KomaBot (laith-devlm/KomaBot)
+- A CI job here that checks out a pinned KomaBot commit and runs its catalog and package parsers against this
+  repository's generated files (every template, plus the fixtures in `scripts/tests/fixtures/`).
+- The reverse, as anonymous or live evidence: a fetch with no credential of this library at the approved pin, once
+  the repository can be read that way, plus refusal of the malicious fixtures.
 
-Not done here; this repository doesn't change KomaBot. Line numbers are from the read-only copy reviewed on 9
-December 2026 (the commit recorded in [KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY.md)).
+## 5. KomaBot 0.2.67: enabled, and still proposed
 
-1. **Read the new format.** `server/team-library.ts` expects the earlier catalog format name (lines 30, 69 and 114) and
-   `shared/package-format.ts` the earlier package names (lines 16 and 700–711). Read `komabot.catalog`, `komabot.team`,
-   `komabot: 1`, `.komateam.json` and `runOn: koma` instead (the routine schema at line 365 still lists the old value).
-2. **Fetch at a pinned commit and verify hashes.** The catalog URL is fixed to the `main` branch, lowercase
-   (`server/team-library.ts` line 7). Resolve `main` to a commit SHA once, fetch the catalog and every file from that
-   SHA, check each file against `sha256` before parsing or previewing, and install exactly the bytes that were previewed.
-   Keep `redirect: "error"`, the timeouts and the size caps (lines 10–11, 124 and 145).
-3. **Enforce tier and revocation.** Show `tier` and `author.github` in the preview. Don't read `featured` from a package
-   (`shared/package-format.ts` lines 213 and 442 accept it) or let the catalog's `featured` pass through for community
-   entries (`server/team-library.ts` line 95). Fetch `registry/revoked.json` from the same commit, hide revoked releases,
-   and warn about installed copies whose hash is revoked. Grant no extra permissions for any tier.
-4. **Disabled by default.** Routines are forced paused for file imports (`shared/package-format.ts` lines 748 and 824),
-   but the v2 schema still accepts `enabledAfterInstall: true` (line 374). Make imported routines, skills and connections
-   (including MCP connections, line 411) arrive disabled until the person reviews and turns each one on, and keep
-   imported bots on the strictest approval settings regardless of workspace defaults.
-5. **Runtime enforcement.** Treat souls, skills and playbooks as untrusted text at the tool layer: approval for shell,
-   filesystem outside the bot's folder, computer control, connected apps, network uploads, and any send, publish, spend
-   or delete, regardless of what the instructions say. No automatic credential access or dependency installs.
-6. **Private repository access.** Requests send no credentials, so a private library returns 404. Either keep the
-   library public once it is ready, or add an optional token from the OS keychain, sent only to `api.github.com` and
-   `raw.githubusercontent.com` for this repository.
-7. **Repository imports.** The import-from-repository path (`server/team-library.ts` lines 238–272) tries files on
-   `main` and `master` with the earlier file names. Update the names, pin to a commit, and apply the same checks.
-8. **Failed-import rollback.** If any step of an install fails, remove every bot, skill, routine and connection the
-   install created, and test it.
+KomaBot 0.2.67, install pin `70f52bf7a46e049e5dc4cf7ea3d4b08ecf384362`, is the owner-approved activation of SPEC A
+through D, excluding D04. This repository does not change KomaBot. The notes below are that activation's boundary,
+not a second importer. Detail is in [KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY.md).
 
-9. **Release ledger and pictures.** Fetch `registry/releases.json` from the same pinned commit and refuse a catalog
-   entry whose `slug@version` is missing from it or has other hashes. Check `pictureSha256` before showing an avatar.
-   Remember the hash of each installed release, and treat a known version with a new hash as tampering.
+Enabled in that build, and checked locally rather than by an anonymous live fetch:
+
+1. **Pinned catalog and verified package.** Install and catalog listing use the pin above. The playbook hash must
+   match the catalog and `registry/releases.json`. Tier, author, and revocation are part of that check. The label is
+   `unsigned-registry-verified`. Size caps stay (100 templates, 256,000 bytes for the catalog, 1,000,000 bytes for a
+   playbook). Redirects are errors. No token is sent.
+2. **Receipt-only protected import.** Preview and confirm are bound to a receipt. An unreviewed team URL and a direct
+   GitHub import of this repository stay disabled, so they are not a bypass and not a private-access workaround.
+3. **Immutable withdrawal feed.** Refresh resolves `refs/heads/main` through
+   `https://api.github.com/repos/laith-devlm/KomaBot-teams/git/ref/heads/main` to a commit SHA, then reads
+   `registry/revoked.json` and `registry/releases.json` from that commit. The install pin does not move when `main`
+   moves.
+4. **Paused routines and unconfigured MCP slots.** A protected import receipt sets `routinesEnabledAfterInstall` to
+   false and installs routines as `create_paused_routines`. An MCP connection is `register_mcp_slots`: a slot with no
+   credentials, not a configured server. A registry package that proposes a connection is refused instead. These are
+   import defaults. They are not a live provider grant, revocation, or Stop, and they are not D04.
+
+Not established at this pin:
+
+- Live provider grant, revocation, and Stop.
+- Anonymous or live evidence while this repository is private. A failed anonymous fetch is the expected closed
+  failure, not a successful import. Do not add an embedded token or a keychain workaround to paper over that.
+- D04.
+- A signed catalog. The commit and the hashes remain the trust anchor.
+- Avatar bytes. `pictureSha256` is recorded here; the protected install does not fetch or show those files.
+- Installing this library through a generic GitHub URL. That path is a different, untrusted file import, and this
+  library's own URL stays blocked on it.
+
+Still proposed, and not part of the approved activation:
+
+- A product preview that shows `tier` and `author.github` as a reviewed UI promise beyond the registry check. Grant
+  no extra permissions for any tier. Do not read `featured` from a package or treat a community entry's `featured`
+  flag as maintainer approval.
+- Turning a paused routine or an unconfigured MCP slot on after install, and every later runtime approval default.
+  The import default above is not that later grant.
+- Tool-layer enforcement of untrusted soul, skill, and playbook text: approval for shell, filesystem outside the
+  bot's folder, computer control, connected apps, network uploads, and any send, publish, spend, or delete. No
+  automatic credential access or dependency installs.
+- A public repository, so an anonymous fetch can succeed. That is an owner visibility change, not a credential.
 
 ## 6. Unresolved risks
 
-- **The pull request guard isn't enforced on GitHub yet** (section 1). A pull request can rewrite the workflow, and a
-  direct push to `main` skips every check, until Actions runs and the ruleset is on.
-- CI hasn't run on GitHub yet because of the account's billing state, so the workflow is tested only locally
-  (`scripts/tests/pr-attacks.test.mjs` runs the guard the way CI does, against real git clones).
+- **Pre-merge checks are not the push job** (section 1). Without the ruleset, a pull request can rewrite its own
+  copy of the workflow, and a direct push to `main` bypasses pull request review and `pr-guard`. `validate` is still
+  triggered on that push and can report afterward. The ruleset's required pull request and required checks are what
+  close that gap.
+- The same guard is also run locally (`scripts/tests/pr-attacks.test.mjs` runs it the way CI does, against real git
+  clones).
 - The content scan and the legacy-identifier guard can be worded around; maintainer review is the control.
 - `catalog.json` isn't signed. Its integrity rests on fetching it from a pinned commit SHA over HTTPS; anyone with
   push access to `main` can publish a new catalog with new hashes. Signing (for example a detached signature with a
@@ -133,4 +152,6 @@ December 2026 (the commit recorded in [KOMA_COMPATIBILITY.md](KOMA_COMPATIBILITY
 - Maintainers aren't checked for author changes or official-only rules; they are trusted, and their pull requests
   skip the base-script validation step (the `validate` job still runs on their branch).
 - Symlink tests skip on systems that can't create symlinks (Windows without developer mode); CI on Linux runs them.
-- KomaBot doesn't read this format, verify hashes or honor revocations yet (section 5).
+- KomaBot 0.2.67 reads this format, verifies the package and the release ledger, and honors revocation as a pinned
+  install check plus an immutable withdrawal feed (section 5). That is not live provider grant, revocation, or Stop,
+  and it is not anonymous evidence while this repository is private.

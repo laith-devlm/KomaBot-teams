@@ -2,7 +2,8 @@
 
 Templates go in as one folder each. A pull request from a contributor may change only `teams/<slug>/` for its own
 template, plus the generated `catalog.json`, `packages/<slug>.md` and that slug's new entries in
-`registry/releases.json`. CI checks this; see "Not enforced on GitHub yet" in [SECURITY.md](SECURITY.md).
+`registry/releases.json`. The workflow is configured to check this. A branch ruleset must require those checks
+before they block a merge; see "Checks and branch protection" in [SECURITY.md](SECURITY.md).
 
 1. Read [README.md](README.md), [FORMAT.md](FORMAT.md) and [SECURITY.md](SECURITY.md).
 2. Write the template in your own words. Don't paste text from another project. See [docs/ADAPTING.md](docs/ADAPTING.md).
@@ -30,7 +31,8 @@ never import or run them, and dependencies are installed from the base branch wi
   format rules and the content scan, no file or name may carry identifiers of the earlier format, and every catalog
   hash must match its file and the ledger.
 
-The `validate` job also runs `npm test` and `npm run test:scripts` from your branch.
+The `validate` job runs `npm test` and `npm run test:scripts` from your branch on a pull request, and again on a
+push to `main`. `pr-guard` runs on the pull request only. See [SECURITY.md](SECURITY.md).
 
 ## Review
 
