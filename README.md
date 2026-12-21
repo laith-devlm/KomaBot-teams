@@ -10,7 +10,7 @@ Pick one in KomaBot, review the draft, then create it.
 </div>
 
 This repository is a template library for **Templates** in KomaBot. An importer reads `catalog.json` to list the
-templates and loads one when you choose it. It is private for now; see [KomaBot importer status](#komabot-importer-status).
+templates and loads one when you choose it. It is public; see [KomaBot importer status](#komabot-importer-status).
 
 ## Layout
 
@@ -27,7 +27,7 @@ registry/                     maintainer-owned lists: official and featured temp
 scripts/                      build, validation, output checks and the pull request guard
 schema/                       JSON Schema for the generated team file
 docs/ADAPTING.md              how to bring in an idea from elsewhere
-docs/KOMA_COMPATIBILITY.md    importer status: what KomaBot's current importer would need
+docs/KOMA_COMPATIBILITY.md    importer status: what KomaBot 0.2.67 enables, and what it does not
 docs/ROADMAP-SECURITY.md      open security work, and the GitHub settings to turn on
 FORMAT.md                     the template format in full
 ```
@@ -159,12 +159,26 @@ This library has its own format identifiers: `komabot.catalog` for `catalog.json
 `team.komateam.json`, `komabot: 1` for the one-file playbooks, `komabot: 2` for template files, and the
 `runOn` values `koma` and `cloud`. Details are in [docs/KOMA_COMPATIBILITY.md](docs/KOMA_COMPATIBILITY.md).
 
-- **Current importer:** KomaBot's current importer reads an earlier format with different identifiers. It can't read
-  this library as it is and would need updating first. Nothing here is tested against it.
+KomaBot 0.2.67 is the approved reader (SPEC A through D; D04 is not in that activation). Install and the catalog
+listing are pinned to commit `70f52bf7a46e049e5dc4cf7ea3d4b08ecf384362`. They do not follow a branch name. A
+protected import is a preview receipt for one slug, then a confirmation of that receipt. The package bytes must match
+the catalog hash and `registry/releases.json`, and a revoked release is refused. The result is labeled
+`unsigned-registry-verified`: the commit and the hashes are the trust anchor, not a separate signature.
+
+A withdrawal refresh is separate from that pin. It resolves the approved GitHub ref `refs/heads/main` to a commit
+SHA, then reads `registry/revoked.json` and the release ledger from that immutable commit. An anonymous client
+resolved current `main` to that same pin and read that snapshot. That read is not a live withdrawal event, and it is
+not a live provider grant, revocation, or Stop.
+
 - **Limits:** at most 100 templates, `catalog.json` at most 256,000 bytes, each playbook at most 1,000,000 bytes.
   `npm test` checks these (`scripts/check-outputs.mjs`).
-- **Private repository:** `raw.githubusercontent.com` doesn't serve private repositories to anonymous requests.
-  While this repository is private, an importer needs credentials to read it.
+- **No credentials.** Requests send no token, and there is no private-access workaround. An anonymous client fetched
+  the pinned commit: all 11 packages, 16 HTTPS requests, each 200, with the package, ledger, and checksums checked,
+  and an unlisted package refused. A direct GitHub URL for this repository is not an install path; that route stays
+  disabled so it cannot bypass the pin.
+- **Import defaults.** A protected import creates routines paused. An MCP connection is an unconfigured slot with no
+  credentials, or it is refused. That is not a provider grant. Runtime provider grants, Stop, and live withdrawal
+  events remain unqualified, as does D04.
 
 What the generated playbook keeps: bots, standing instructions (`soul`), every skill with its instructions, rooms,
 paused routines, playbooks and examples. What it leaves out: avatar pictures. A template that would need more than 20
@@ -176,9 +190,9 @@ skills, or more than 1 MB, doesn't build; the build never drops skills.
 featured. Everything else is **community**. A template can't call itself official, featured or verified, and a tier
 is a label, not a permission: an official template gets no extra access in KomaBot.
 
-Each catalog entry carries the template `version` and the SHA-256 of its generated files. Fetch the library at a
-pinned commit and check the hashes, so what you install is what was reviewed. Unsafe releases are revoked in
-`registry/revoked.json` and drop out of the catalog; see [SECURITY.md](SECURITY.md).
+Each catalog entry carries the template `version` and the SHA-256 of its generated files. KomaBot 0.2.67 installs
+from the pinned commit above and checks those hashes. A floating `main` URL is not an install. Unsafe releases are
+revoked in `registry/revoked.json` and drop out of the catalog; see [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

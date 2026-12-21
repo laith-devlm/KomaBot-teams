@@ -4,8 +4,8 @@ Treat every template and skill as untrusted text, official or community. Read it
 KomaBot's approval prompts on. This repository takes Markdown, YAML and small pictures only. It doesn't take
 executable files, keys, MCP server settings or instructions that weaken approvals.
 
-To report a problem, use GitHub's private vulnerability reporting on this repository. Don't put a live key in an issue
-or pull request.
+To report a problem, use GitHub's private vulnerability reporting on this repository. It is enabled. Don't put a live
+key in an issue or pull request.
 
 ## What the checks do, and don't do
 
@@ -14,21 +14,35 @@ or pull request.
   the bot more access, turns routines on, adds MCP servers, reads credential files or runs dangerous commands.
 - The scan is deterministic and tuned to avoid false positives, so it can be worded around. It is an aid for the
   reviewer, never a guarantee. **A maintainer reads every contribution before it is merged.**
-- Routines always arrive paused (`enabledAfterInstall: false`), and a template can't set anything else.
+- Routines always arrive paused (`enabledAfterInstall: false`), and a template can't set anything else. A protected
+  import keeps that default. An MCP connection is not configured: it is an unconfigured slot with no credentials, or
+  it is refused. That default is not a provider grant, a live Stop, or D04.
 - The pull request guard runs the base branch's scripts, limits contributors to their own template folder, and keeps
   tooling, registry and workflows maintainer-only (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 - Official and community are labels. Neither grants a template extra permissions; KomaBot must apply the same
   restrictions to both.
 
-## Not enforced on GitHub yet
+## Checks and branch protection
 
-The pull request guard is code in this repository. GitHub runs a pull request's **own** copy of
-`.github/workflows/validate.yml`, so a pull request that rewrites the workflow can also rewrite or skip the guard.
-The guard flags any workflow change by a non-maintainer, but only GitHub settings make that binding: a ruleset on
-`main` that requires the `validate` and `pr-guard` checks and a Code Owners review, and blocks direct and force
-pushes. Those settings and GitHub Actions itself are off until the account's billing is fixed, so today **this layer
-is not enforced on GitHub**: a direct push to `main` skips every check, and pull requests are protected only by the
-maintainer's review. See section 1 of [docs/ROADMAP-SECURITY.md](docs/ROADMAP-SECURITY.md).
+`.github/workflows/validate.yml` is the configured validation.
+
+- `validate` runs on pull requests and on pushes to `main`. It runs `npm test` and `npm run test:scripts`. A push to
+  `main` triggers it, and the job can report after the push.
+- `pr-guard` runs on pull requests only. It uses the base branch's scripts. The workflow token is read-only
+  (`contents: read`). Pull requests use `pull_request`, never `pull_request_target`, so fork code does not receive a
+  write token.
+
+On `pull_request`, GitHub runs the pull request's own copy of that workflow, so a rewritten `pr-guard` can still
+report green. A green workflow is not enough for an outside submission: a separate ruleset requires a Code Owner
+review. `.github/CODEOWNERS` names the reviewer; the file alone does not enforce that review. The checks ruleset
+requires `validate` and `pr-guard`, requires a pull request, blocks force pushes and deletions, and has an empty
+bypass list. The review ruleset's GitHub exception is an account exception for the sole owner. Repository policy
+limits that exception to the owner's own pull requests. It does not bypass the checks. Fork workflows need approval
+for every outside contributor. Secret scanning and push protection are on. See section 1 of
+[docs/ROADMAP-SECURITY.md](docs/ROADMAP-SECURITY.md).
+
+A direct push to `main` is not a merge path. The ruleset requires a pull request and blocks a force push. `validate`
+is still configured for a push to `main` and can report afterward; it is not a substitute for the pre-merge checks.
 
 ## Versions and the release ledger
 
@@ -71,5 +85,7 @@ What the hashes don't cover:
    still listed.
 3. Merge to `main`. Optionally remove the folder too, or fix it and publish a higher `release`.
 
-Readers that keep the revoked list can also refuse a release they cached earlier. KomaBot doesn't do this yet; see
-[docs/ROADMAP-SECURITY.md](docs/ROADMAP-SECURITY.md).
+Readers that keep the revoked list can also refuse a release they cached earlier. KomaBot 0.2.67 does that check
+for a registry install at the pinned commit. An anonymous client resolved `refs/heads/main` to that same pin and read
+`registry/revoked.json` and `registry/releases.json` from it. That snapshot is not a live withdrawal event. Runtime
+provider grants and Stop remain unqualified. See [docs/KOMA_COMPATIBILITY.md](docs/KOMA_COMPATIBILITY.md).

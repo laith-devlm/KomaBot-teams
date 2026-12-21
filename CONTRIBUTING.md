@@ -2,7 +2,8 @@
 
 Templates go in as one folder each. A pull request from a contributor may change only `teams/<slug>/` for its own
 template, plus the generated `catalog.json`, `packages/<slug>.md` and that slug's new entries in
-`registry/releases.json`. CI checks this; see "Not enforced on GitHub yet" in [SECURITY.md](SECURITY.md).
+`registry/releases.json`. The workflow is configured to check this. The branch ruleset requires `validate` and
+`pr-guard` before a merge, with no bypass. See "Checks and branch protection" in [SECURITY.md](SECURITY.md).
 
 1. Read [README.md](README.md), [FORMAT.md](FORMAT.md) and [SECURITY.md](SECURITY.md).
 2. Write the template in your own words. Don't paste text from another project. See [docs/ADAPTING.md](docs/ADAPTING.md).
@@ -30,12 +31,17 @@ never import or run them, and dependencies are installed from the base branch wi
   format rules and the content scan, no file or name may carry identifiers of the earlier format, and every catalog
   hash must match its file and the ledger.
 
-The `validate` job also runs `npm test` and `npm run test:scripts` from your branch.
+The `validate` job runs `npm test` and `npm run test:scripts` from your branch on a pull request, and again on a
+push to `main`. `pr-guard` runs on the pull request only. See [SECURITY.md](SECURITY.md).
 
 ## Review
 
 Automated checks are an aid, not a guarantee. A maintainer reads every soul, skill, playbook and routine in a pull
-request before merging it, and `.github/CODEOWNERS` requires that review once the ruleset is on. Maintainers decide
+request before merging it. A separate ruleset requires a Code Owner review for an outside submission.
+`.github/CODEOWNERS` names that reviewer; the file alone does not enforce the review. The review ruleset's GitHub
+exception is an account exception for the sole owner. Repository policy limits it to the owner's own pull requests,
+so a solo maintainer can submit those without a second reviewer. That exception does not bypass `validate` or
+`pr-guard`. Maintainers decide
 which templates are official or featured (`registry/official.json`); a template can't claim either.
 
 Don't edit `catalog.json`, `packages/<slug>.md`, `team.komateam.json` or `registry/releases.json` by hand, and
