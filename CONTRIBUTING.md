@@ -1,5 +1,9 @@
 # Contributing
 
+Welcome! Use [Issues](https://github.com/laith-devlm/KomaBot-teams/issues/new/choose) to propose a bot, team or skill, or report a non-security problem. Read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating. Use [SECURITY.md](SECURITY.md) for private security reports.
+
+Fork the repository and create a branch for your template. Proposals are not automatically approved or published to the desktop app.
+
 Templates go in as one folder each. A pull request from a contributor may change only `teams/<slug>/` for its own
 template, plus the generated `catalog.json`, `packages/<slug>.md` and that slug's new entries in
 `registry/releases.json`. The workflow is configured to check this. The branch ruleset requires `validate` and
@@ -40,7 +44,7 @@ Automated checks are an aid, not a guarantee. A maintainer reads every soul, ski
 request before merging it. A separate ruleset requires a Code Owner review for an outside submission.
 `.github/CODEOWNERS` names that reviewer; the file alone does not enforce the review. The review ruleset's GitHub
 exception is an account exception for the sole owner. Repository policy limits it to the owner's own pull requests,
-so a solo maintainer can submit those without a second reviewer. That exception does not bypass `validate` or
+so the repository owner can submit those without a second reviewer. That exception does not bypass `validate` or
 `pr-guard`. Maintainers decide
 which templates are official or featured (`registry/official.json`); a template can't claim either.
 
