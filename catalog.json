@@ -447,6 +447,66 @@
       ]
     },
     {
+      "slug": "news-radar",
+      "version": "1.0.0",
+      "tier": "official",
+      "name": "News Radar",
+      "summary": "A short daily digest of the news you care about, scored, checked and linked to its sources.",
+      "category": "Research",
+      "outcome": "A short daily digest where every item has a source link, date, score and the reason it matters.",
+      "setupMinutes": 8,
+      "package": "packages/news-radar.md",
+      "manifest": "teams/news-radar/team.komateam.json",
+      "readme": "teams/news-radar/README.md",
+      "members": 3,
+      "skills": [
+        "teams/news-radar/skills/claim-check/SKILL.md",
+        "teams/news-radar/skills/digest-writing/SKILL.md",
+        "teams/news-radar/skills/radar-setup/SKILL.md",
+        "teams/news-radar/skills/relevance-scoring/SKILL.md",
+        "teams/news-radar/skills/source-collection/SKILL.md",
+        "teams/news-radar/skills/story-dedup/SKILL.md"
+      ],
+      "requires": {
+        "apps": []
+      },
+      "folder": "teams/news-radar",
+      "kind": "department",
+      "main": "teams/news-radar/team.md",
+      "license": "Apache-2.0",
+      "author": {
+        "name": "KomaBot Teams",
+        "github": "laith-devlm"
+      },
+      "sha256": {
+        "package": "f66bb3f9ae80b3bdaec2491414741db9d7557e8f548550c960441149404245cd",
+        "manifest": "f21f6a833f4716fd9c82840b5af6e303d8d0229ccc096b92a20c81c128720dce"
+      },
+      "avatars": [
+        {
+          "key": "editor",
+          "name": "Editor",
+          "color": "blue",
+          "mascotBody": "cursor",
+          "mascotExpression": "thinking"
+        },
+        {
+          "key": "collector",
+          "name": "Collector",
+          "color": "cyan",
+          "mascotBody": "drop",
+          "mascotExpression": "curious"
+        },
+        {
+          "key": "verifier",
+          "name": "Verifier",
+          "color": "orange",
+          "mascotBody": "shield",
+          "mascotExpression": "suspicious"
+        }
+      ]
+    },
+    {
       "slug": "seo-growth",
       "version": "1.0.0",
       "tier": "official",
