@@ -18,7 +18,7 @@ templates and loads one when you choose it. It is public; see [KomaBot importer 
 
 ## Browse templates
 
-The current catalog contains 11 templates, 19 bot positions and 33 skill entries. Browse the source folders below to review their instructions before installing anything.
+The current catalog contains 12 templates, 22 bot positions and 39 skill entries. Browse the source folders below to review their instructions before installing anything.
 
 | Template | Type | Category | Bots | Skills | Outcome |
 | --- | --- | --- | ---: | ---: | --- |
@@ -31,6 +31,7 @@ The current catalog contains 11 templates, 19 bot positions and 33 skill entries
 | [Inbox Follow-up](teams/inbox-follow-up/) | Bot | Productivity | 1 | 2 | A short list of stalled threads, sorted by who is waiting and how long. |
 | [Marketing Team](teams/marketing-team/) | Team | Marketing | 3 | 3 | A one-page positioning statement the whole team can quote. |
 | [Media Studio](teams/media-studio/) | Bot | Creative | 1 | 3 | A clear creative brief and prompt for each piece before anything is generated. |
+| [News Radar](teams/news-radar/) | Team | Research | 3 | 6 | A short daily digest where every item has a source link, date, score and the reason it matters. |
 | [Search Growth Team](teams/seo-growth/) | Team | Marketing | 3 | 3 | A keyword map that groups searches by intent and assigns each group to one page. |
 | [Video Editor](teams/video-editor/) | Bot | Creative | 1 | 3 | An edit decision list you can read and change before anything is cut. |
 

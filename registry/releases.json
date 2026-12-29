@@ -57,6 +57,12 @@
       "manifest": "cca9e321256563f615664f167f5374e03404d8191349b73004caf91a98da26a9"
     },
     {
+      "slug": "news-radar",
+      "release": "1.0.0",
+      "package": "f66bb3f9ae80b3bdaec2491414741db9d7557e8f548550c960441149404245cd",
+      "manifest": "f21f6a833f4716fd9c82840b5af6e303d8d0229ccc096b92a20c81c128720dce"
+    },
+    {
       "slug": "seo-growth",
       "release": "1.0.0",
       "package": "77779f8f789d2fdb10a77ce2d7cb7572fb00edf498b6c3d4d65f097cf6525d3b",

@@ -62,20 +62,20 @@ describe("legitimate templates still work", () => {
     assert.equal(entry.tier, "community");
     assert.deepEqual(entry.author, { name: "Test Contributor", github: "test-contributor" });
   });
-  it("all 11 templates in this repository pass, are official and have hashes that match their files", () => {
+  it("all 12 templates in this repository pass, are official and have hashes that match their files", () => {
     const { errors, templates } = validate(REPO);
     assert.deepEqual(errors, []);
-    assert.equal(templates, 11);
+    assert.equal(templates, 12);
     assert.deepEqual(checkRepository(REPO).problems, []);
     const catalog = JSON.parse(read(REPO, "catalog.json"));
-    assert.equal(catalog.teams.length, 11);
+    assert.equal(catalog.teams.length, 12);
     for (const t of catalog.teams) {
       assert.equal(t.tier, "official", t.slug);
       assert.equal(t.sha256.package, sha256(read(REPO, t.package)), t.slug);
       assert.equal(t.sha256.manifest, sha256(read(REPO, t.manifest)), t.slug);
     }
   });
-  it("the scanner finds nothing in the 11 templates (no false positives)", () => {
+  it("the scanner finds nothing in the 12 templates (no false positives)", () => {
     for (const slug of readdirSync(join(REPO, "teams"))) {
       const walk = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)]);
       for (const file of walk(join(REPO, "teams", slug)).filter((f) => f.endsWith(".md"))) assert.deepEqual(ruleHits(readFileSync(file, "utf8")), [], file);
