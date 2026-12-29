@@ -2,15 +2,39 @@
 
 # KomaBot Teams
 
-**Ready-made bots and teams for KomaBot, kept as plain Markdown folders.**
+**Ready-made AI bots, teams, and skills for KomaBot.**
+
+Your agent at work.
 
 Each template names its bots, their jobs and skills, the rooms they share and the routines they can run.
 Pick one in KomaBot, review the draft, then create it.
+
+[Website](https://komabot.com) · [Documentation](https://docs.komabot.com) · [KomaBot](https://github.com/laith-devlm/KomaBot) · [Contribute](CONTRIBUTING.md) · [Sponsor](https://github.com/sponsors/laith-devlm)
 
 </div>
 
 This repository is a template library for **Templates** in KomaBot. An importer reads `catalog.json` to list the
 templates and loads one when you choose it. It is public; see [KomaBot importer status](#komabot-importer-status).
+
+## Browse templates
+
+The current catalog contains 11 templates, 19 bot positions and 33 skill entries. Browse the source folders below to review their instructions before installing anything.
+
+| Template | Type | Category | Bots | Skills | Outcome |
+| --- | --- | --- | ---: | ---: | --- |
+| [Chief of Staff](teams/chief-of-staff/) | Bot | Operations | 1 | 3 | One open-work list with an owner, a next step and a due date for every item. |
+| [Client Mail Drafter](teams/client-mail-drafter/) | Bot | Customer support | 1 | 2 | A reply-all draft for each new client email, saved in your drafts. |
+| [Community Lead Finder](teams/community-lead-finder/) | Bot | Sales | 1 | 3 | A short list of relevant public posts, each with a link, date, fit score and reason. |
+| [Competitor Watch](teams/competitor-watch/) | Team | Research | 2 | 3 | An evidence log where every item has a source link, the date it was published and the date it was seen. |
+| [Diagram Architect](teams/diagram-architect/) | Bot | Engineering | 1 | 3 | An editable .drawio file, not a flat picture. |
+| [Engineering Crew](teams/engineering/) | Team | Engineering | 4 | 5 | A written plan with scope, steps, risks and a definition of done before any code changes. |
+| [Inbox Follow-up](teams/inbox-follow-up/) | Bot | Productivity | 1 | 2 | A short list of stalled threads, sorted by who is waiting and how long. |
+| [Marketing Team](teams/marketing-team/) | Team | Marketing | 3 | 3 | A one-page positioning statement the whole team can quote. |
+| [Media Studio](teams/media-studio/) | Bot | Creative | 1 | 3 | A clear creative brief and prompt for each piece before anything is generated. |
+| [Search Growth Team](teams/seo-growth/) | Team | Marketing | 3 | 3 | A keyword map that groups searches by intent and assigns each group to one page. |
+| [Video Editor](teams/video-editor/) | Bot | Creative | 1 | 3 | An edit decision list you can read and change before anything is cut. |
+
+The desktop app installs only from its approved, pinned catalog, not automatically from the latest repository branch. See [KomaBot importer status](#komabot-importer-status).
 
 ## Layout
 
@@ -166,8 +190,8 @@ the catalog hash and `registry/releases.json`, and a revoked release is refused.
 `unsigned-registry-verified`: the commit and the hashes are the trust anchor, not a separate signature.
 
 A withdrawal refresh is separate from that pin. It resolves the approved GitHub ref `refs/heads/main` to a commit
-SHA, then reads `registry/revoked.json` and the release ledger from that immutable commit. An anonymous client
-resolved current `main` to that same pin and read that snapshot. That read is not a live withdrawal event, and it is
+SHA, then reads `registry/revoked.json` and the release ledger from that immutable commit. During the recorded qualification, an anonymous client
+resolved `main` to that same pin and read that snapshot. That read is not a live withdrawal event, and it is
 not a live provider grant, revocation, or Stop.
 
 - **Limits:** at most 100 templates, `catalog.json` at most 256,000 bytes, each playbook at most 1,000,000 bytes.
@@ -196,9 +220,8 @@ revoked in `registry/revoked.json` and drop out of the catalog; see [SECURITY.md
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Report a security problem as described in [SECURITY.md](SECURITY.md).
+Propose a new template or report a non-security problem in [Issues](https://github.com/laith-devlm/KomaBot-teams/issues/new/choose). To submit a template, follow [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md). Report security concerns privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE). The KomaBot name and mascot are covered by the
-trademark note in KomaBot's `LICENSING.md`; the license doesn't grant trademark rights.
+Copyright © 2026 Laith Ghaleb. Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE). The license does not grant trademark rights.
