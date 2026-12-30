@@ -85,9 +85,35 @@ describe("building templates", () => {
     assert.equal(desk.version, "1.2.0");
     assert.equal(desk.tier, "community");
     assert.equal(desk.featured, undefined);
-    assert.deepEqual(desk.author, { name: "Test Author" });
+    assert.deepEqual(desk.author, { name: "Test Author", url: "https://example.com/author" });
     assert.match(desk.sha256.package, /^[0-9a-f]{64}$/);
     assert.match(desk.sha256.manifest, /^[0-9a-f]{64}$/);
+  });
+  it("publishes the declared author and source repository for a community contribution", () => {
+    const root = tempRepo();
+    const author = { name: "Casey Contributor", github: "casey-dev", url: "https://example.com/casey" };
+    const sourceRepository = { name: "Casey's Templates", url: "https://github.com/casey-dev/templates" };
+    const meta = { komabot: 2, name: "Research Helper", tagline: "Organizes research.", release: "1.0.0", author, agents: [{ key: "helper", name: "Helper" }] };
+    writeTemplate(root, "research-helper", "bot.md", { ...meta, sourceRepository: { ...sourceRepository, url: "https://user@github.com/casey-dev/templates" } }, "", {});
+    assert.ok(build(root).errors.some((error) => /sourceRepository/.test(error)));
+    writeTemplate(root, "research-helper", "bot.md", { ...meta, sourceRepository }, "", {});
+    assert.deepEqual(build(root).errors, []);
+
+    const catalog = JSON.parse(read(root, "catalog.json"));
+    const [entry] = catalog.teams;
+    assert.deepEqual(entry.author, { ...author, githubUrl: "https://github.com/casey-dev" });
+    assert.deepEqual(entry.sourceRepository, sourceRepository);
+    assert.equal(entry.publisher, "KomaBot Teams");
+    assert.equal(entry.creator, undefined);
+    assert.deepEqual(frontmatter(read(root, entry.package)).author, author);
+    assert.deepEqual(checkRepository(root).problems, []);
+
+    entry.author.githubUrl = "https://github.com/another-account";
+    entry.author.url = "https://example.com/another-author";
+    write(root, "catalog.json", JSON.stringify(catalog));
+    const { problems } = checkRepository(root);
+    assert.ok(problems.some((problem) => /githubUrl must match/.test(problem)));
+    assert.ok(problems.some((problem) => /author does not match/.test(problem)));
   });
   it("keeps a hand-written README and removes playbooks of deleted folders", () => {
     write(root, "teams/sample-helper/README.md", "# Mine\n");

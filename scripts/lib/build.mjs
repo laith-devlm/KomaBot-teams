@@ -83,7 +83,9 @@ export function planBuild(root) {
       const avatar = agent.appearance.avatar;
       if (avatar) pictures[avatar] = sha256(readFileSync(join(root, "teams", slug, avatar)));
     }
-    entries.push(catalogEntry(folder, { tier, featured: registry.featured.has(slug), sha256: hashes, pictures }));
+    entries.push(catalogEntry(folder, {
+      tier, featured: registry.featured.has(slug), sha256: hashes, pictures, creator: registry.creatorCredits.get(slug),
+    }));
   }
   // Generated playbooks whose folder is gone or whose release is revoked.
   const packagesDir = join(root, "packages");

@@ -208,7 +208,7 @@ export function readFolder(root, slug) {
       bad("outcomes must be 1-12 lines of up to 240 characters");
     } else outcomes = meta.outcomes.map((o) => o.trim());
   }
-  // Every template names its author. There is no default publisher.
+  // The package carries the declared author. Repository provenance goes in the catalog.
   let author = null;
   if (meta.author === undefined) bad("author is required: author.name, and author.github for your GitHub user name");
   else {
@@ -227,6 +227,16 @@ export function readFolder(root, slug) {
         else author.url = url;
       }
     }
+  }
+  let sourceRepository;
+  if (meta.sourceRepository !== undefined) {
+    const source = meta.sourceRepository;
+    const name = isRecord(source) ? str(source.name, 100) : null;
+    const url = isRecord(source) ? str(source.url, 500) : null;
+    const parsed = url && /^https:\/\/[^\s\\]+$/.test(url) && URL.canParse(url) ? new URL(url) : null;
+    if (!name || !oneLine(name) || !parsed || parsed.username || parsed.password || Object.keys(source).some((key) => !["name", "url"].includes(key))) {
+      bad("sourceRepository must have a one-line name (100) and an HTTPS URL (500) without credentials");
+    } else sourceRepository = { name, url };
   }
   let tags;
   if (meta.tags !== undefined) {
@@ -443,5 +453,5 @@ export function readFolder(root, slug) {
     ...(examples.length ? { examples } : {}),
   };
   const filePaths = files.filter((f) => !f.link).map((f) => f.path).sort();
-  return { errors, warnings, folder: { slug, kind: main === "bot.md" ? "bot" : "department", main, body, def, skills, files: filePaths } };
+  return { errors, warnings, folder: { slug, kind: main === "bot.md" ? "bot" : "department", main, body, def, skills, files: filePaths, sourceRepository } };
 }

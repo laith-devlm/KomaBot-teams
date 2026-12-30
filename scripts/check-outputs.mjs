@@ -24,6 +24,7 @@ const SKILL = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER = /^\d+\.\d+\.\d+$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const TIERS = ["official", "community"];
+const GITHUB_HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
 const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -33,6 +34,15 @@ const req = (v, max) => typeof v === "string" && v.trim().length >= 1 && v.trim(
 /** Absent, null, or a string of at most `max` characters once trimmed. */
 const opt = (v, max) => v === undefined || v === null || (typeof v === "string" && v.trim().length <= max);
 const keyOk = (v) => req(v, 64) && KEY.test(v.trim());
+const displayName = (v) => req(v, 100) && !/[\r\n]/.test(v);
+const githubHandle = (v) => typeof v === "string" && GITHUB_HANDLE.test(v);
+const githubProfile = (author) => githubHandle(author.github) && author.githubUrl === `https://github.com/${author.github}`;
+
+function repositoryLink(url) {
+  if (typeof url !== "string" || url.length > 500 || !/^https:\/\/[^\s\\]+$/.test(url) || !URL.canParse(url)) return false;
+  const { username, password } = new URL(url);
+  return !username && !password;
+}
 
 /** Paths the catalog may point at: relative, no empty, "." or ".." parts, with a required prefix and suffix. */
 function safePath(value, prefix, suffix) {
@@ -256,7 +266,12 @@ export function catalogProblems(raw) {
     if (!req(t.version, 30) || !SEMVER.test(t.version)) bad("version must look like 1.0.0");
     if (!TIERS.includes(t.tier)) bad("tier must be official or community");
     if (t.featured !== undefined && t.featured !== true) bad("featured is either true or left out");
-    if (!isRecord(t.author) || !req(t.author.name, 100) || !opt(t.author.github, 39)) bad("author needs a name (100) and an optional github user name");
+    if (!isRecord(t.author) || !displayName(t.author.name) || (t.author.github !== undefined && !githubHandle(t.author.github))) bad("author needs a name (100) and an optional GitHub user name");
+    if (t.author?.githubUrl !== undefined && !githubProfile(t.author)) bad("author.githubUrl must match author.github");
+    if (t.author?.url !== undefined && (!req(t.author.url, 500) || !/^https:\/\/\S+$/.test(t.author.url))) bad("author.url must be an HTTPS link (500)");
+    if (t.creator !== undefined && (t.tier !== "official" || !isRecord(t.creator) || !displayName(t.creator.name) || !githubProfile(t.creator))) bad("creator must be an official credit with a name, GitHub user name and matching profile URL");
+    if (t.sourceRepository !== undefined && (!isRecord(t.sourceRepository) || !displayName(t.sourceRepository.name) || !repositoryLink(t.sourceRepository.url))) bad("sourceRepository needs a name (100) and an HTTPS URL (500) without credentials");
+    if (t.publisher !== undefined && !displayName(t.publisher)) bad("publisher must be a one-line name (100)");
     if (!isRecord(t.sha256) || !HEX64.test(t.sha256.package ?? "") || !HEX64.test(t.sha256.manifest ?? "")) bad("sha256 needs package and manifest hashes (64 lowercase hex)");
     if (t.package === undefined) bad("package is required");
     if (!req(t.name, 100)) bad("name is required (100)");
@@ -336,6 +351,10 @@ export function checkRepository(root) {
         if (isRecord(meta) && Array.isArray(meta.agents) && t.members !== meta.agents.length) bad(`catalog says ${t.members} members but ${target} has ${meta.agents.length}`);
         if (isRecord(meta) && meta.id !== t.slug) bad(`${target} has id ${meta.id}, not ${t.slug}`);
         if (isRecord(meta) && meta.release !== t.version) bad(`${target} has release ${meta.release}, but the catalog says ${t.version}`);
+        if (isRecord(meta?.author) && isRecord(t.author) && (
+          meta.author.name !== t.author.name || String(meta.author.github ?? "").toLowerCase() !== String(t.author.github ?? "").toLowerCase()
+          || (meta.author.url ?? "") !== (t.author.url ?? "")
+        )) bad(`${target} author does not match the catalog`);
         // Completeness: every skill the catalog lists ships inside the package with its instructions.
         const carried = new Set(isRecord(meta) && isRecord(meta.skills) && Array.isArray(meta.skills.entries) ? meta.skills.entries.map((s) => s?.name) : []);
         for (const path of Array.isArray(t.skills) ? t.skills : []) {

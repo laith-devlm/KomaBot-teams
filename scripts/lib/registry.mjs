@@ -64,10 +64,10 @@ export function ledgerProblems(base, head) {
   return problems;
 }
 
-/** { maintainers, official, featured, revoked, ledger, errors, present }. Missing files mean an empty registry. */
+/** { maintainers, official, featured, creatorCredits, revoked, ledger, errors, present }. Missing files mean an empty registry. */
 export function readRegistry(root) {
   const errors = [];
-  const out = { maintainers: [], official: new Set(), featured: new Set(), revoked: [], ledger: [], errors, present: { official: false, revoked: false, releases: false } };
+  const out = { maintainers: [], official: new Set(), featured: new Set(), creatorCredits: new Map(), revoked: [], ledger: [], errors, present: { official: false, revoked: false, releases: false } };
   const official = readJson(root, REGISTRY_FILES.official, errors);
   if (official !== null && official !== undefined) {
     out.present.official = true;
@@ -79,10 +79,21 @@ export function readRegistry(root) {
     };
     if (!isRecord(official) || official.format !== "komabot.registry" || official.version !== 1) errors.push(at + ": expected format komabot.registry, version 1");
     else {
-      for (const key of Object.keys(official)) if (!["format", "version", "maintainers", "official", "featured"].includes(key)) errors.push(at + ": unknown field " + key);
+      for (const key of Object.keys(official)) if (!["format", "version", "maintainers", "official", "featured", "creatorCredits"].includes(key)) errors.push(at + ": unknown field " + key);
       out.maintainers = list("maintainers", (v) => GITHUB_HANDLE.test(v)).map((v) => v.toLowerCase());
       out.official = new Set(list("official", (v) => SLUG.test(v)));
       out.featured = new Set(list("featured", (v) => SLUG.test(v)));
+      if (official.creatorCredits !== undefined) {
+        if (!isRecord(official.creatorCredits)) errors.push(at + ": creatorCredits must map official slugs to creator records");
+        else for (const [slug, credit] of Object.entries(official.creatorCredits)) {
+          const field = at + ": creatorCredits." + slug;
+          if (!out.official.has(slug)) errors.push(field + " must name an official template");
+          else if (!isRecord(credit) || typeof credit.name !== "string" || !credit.name.trim() || credit.name.length > 100 || /[\r\n]/.test(credit.name)
+            || typeof credit.github !== "string" || !GITHUB_HANDLE.test(credit.github) || Object.keys(credit).some((key) => !["name", "github"].includes(key))) {
+            errors.push(field + " needs a one-line name (100) and a GitHub user name");
+          } else out.creatorCredits.set(slug, { name: credit.name.trim(), github: credit.github });
+        }
+      }
     }
   }
   const revoked = readJson(root, REGISTRY_FILES.revoked, errors);

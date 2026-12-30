@@ -36,10 +36,11 @@ teams/<slug>/
 | `release` | yes | The template version, `1.2.3` (no leading zeros, not `0.0.0`). Raise it above the previous version whenever anything in the folder changes; a version recorded in `registry/releases.json` can't be reused. |
 | `outcomes` | no | 1–12 lines of up to 240 characters. Defaults to the tagline. |
 | `setupMinutes` | no | 1–240. Defaults to 5. |
-| `author` | yes | `name` (up to 100), `github` (your GitHub user name) and an optional `https` `url`. Community templates need `github`, and it must match the pull request author. Names that claim to be KomaBot are reserved for official templates. |
+| `author` | yes | Creator's display `name` (up to 100), `github` (GitHub user name) and an optional personal or project website `url` (HTTPS). Community templates need `github`, and it must match the pull request author. Names that claim to be KomaBot are reserved for official templates. |
+| `sourceRepository` | no | Repository that contains the template source, as `{ name, url }`. The name is one line (up to 100) and the URL is HTTPS (up to 500) without credentials. Defaults to this repository. |
 | `license` | no | Up to 80 characters. Defaults to `Apache-2.0`. |
 | `tags` | no | Up to 30 short strings. |
-| `featured`, `official`, `verified`, `tier`, `publisher`, `trusted`, `badge` | not allowed | Maintainers decide tier and featured status in `registry/official.json`. |
+| `featured`, `official`, `verified`, `tier`, `publisher`, `trusted`, `badge`, `creator` | not allowed | These are reserved for the catalog and maintainer registry. |
 | `requirements.apps` | no | Up to 30 of `label`, `reason` (up to 240), optional `slug`, optional `optional: true`. |
 | `requirements.capabilities` | no | Up to 20 short strings. |
 | `team.name`, `team.brief`, `team.leader` | no | The leader is a bot `key`. `brief` is up to 12,000 characters. |
@@ -114,8 +115,18 @@ Each entry in `catalog.json` has, besides the names and paths:
 - `version`: the template's `release`.
 - `tier`: `official` when `registry/official.json` lists the slug, otherwise `community`. Templates can't set it.
 - `featured`: `true` only when `registry/official.json` lists the slug under `featured`.
-- `author`: `{ name, github }` from the template.
+- `author`: `{ name, github?, url?, githubUrl? }`. The first three fields mirror the packaged author. The build
+  derives `githubUrl` from `github`. For official project credits, `github` may identify the maintainer account.
+- `creator`: optional individual credit for an official template, with `{ name, github, githubUrl }`. Maintainers
+  record evidence-backed credits by slug in `registry/official.json` under `creatorCredits`. For display, use
+  `creator` when present and fall back to `author`. See [the original News Radar submission](https://github.com/laith-devlm/KomaBot-teams/pull/3).
+- `sourceRepository`: `{ name, url }` from the template or the KomaBot-teams repository by default.
+- `publisher`: `"KomaBot Teams"` for templates published in this catalog, including community contributions.
 - `sha256`: `{ package, manifest }`, the hex SHA-256 of `packages/<slug>.md` and `teams/<slug>/team.komateam.json`.
+
+The display-only fields `author.githubUrl`, `creator`, `sourceRepository` and `publisher` are optional in
+catalog v1. They are outside the playbook, team manifest and release hashes. Desktop trust checks continue to
+use the packaged author and the registry's tier, maintainer, release and revocation data.
 
 The catalog doesn't name a commit. A reader fetches the catalog and the files from one pinned commit SHA (not a branch
 name) and checks each file against its hash before showing or installing it. The build check fails when a hash doesn't
