@@ -29,7 +29,7 @@ export const CLOCK_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 export const SEMVER = /^\d+\.\d+\.\d+$/;
 export const GITHUB_HANDLE = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 /** Fields only maintainers decide, through registry/official.json. A template that sets one is rejected. */
-export const RESERVED_FIELDS = ["featured", "official", "verified", "tier", "publisher", "trusted", "badge"];
+export const RESERVED_FIELDS = ["featured", "official", "verified", "tier", "publisher", "trusted", "badge", "creator"];
 /** Author names that claim to be the project itself. Only templates listed as official may use them. */
 export const RESERVED_AUTHOR = /koma\s*-?\s*bot|\bkoma\b/i;
 /** Where maintainers list official and featured templates, and revoked releases. */

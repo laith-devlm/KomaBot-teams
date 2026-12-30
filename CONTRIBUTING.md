@@ -11,9 +11,11 @@ template, plus the generated `catalog.json`, `packages/<slug>.md` and that slug'
 
 1. Read [README.md](README.md), [FORMAT.md](FORMAT.md) and [SECURITY.md](SECURITY.md).
 2. Write the template in your own words. Don't paste text from another project. See [docs/ADAPTING.md](docs/ADAPTING.md).
-3. Set `author.name` and `author.github` (your GitHub user name; it must match the account that opens the pull request),
-   and a `release` version such as `1.0.0`. Raise `release` every time you change anything in the folder: a bug fix
-   raises the last number, a new feature the middle one, a breaking change the first. A version can't be reused.
+3. Set `author.name` to your display name and `author.github` to the GitHub user name that opens the pull request.
+   The catalog generates your GitHub profile link. Use `author.url` for an optional website and set
+   `sourceRepository: { name, url }` if the template source lives in another repository. Credit inspiration in the
+   template README. Set a `release` version such as `1.0.0` and raise it each time you change the folder.
+   A bug fix raises the last number, a new feature the middle one, and a breaking change the first.
 4. Run `npm run catalog` (it also appends your release to `registry/releases.json`), then `npm test` and
    `npm run test:scripts`.
 5. Open a pull request and fill in the checklist.

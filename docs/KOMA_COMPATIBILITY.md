@@ -23,10 +23,10 @@ The protected install reads `catalog.json`, `registry/official.json`, `registry/
 `teams/<slug>/` or from a floating `main` URL.
 
 Each catalog entry has `version`, `tier` (`official` or `community`, from `registry/official.json`), optional
-`featured`, `author` (`{ name, github }`) and `sha256` (`{ package, manifest }`; avatars with a picture also carry
+`featured`, `author` (`{ name, github?, url? }` for trust checks) and `sha256` (`{ package, manifest }`; avatars with a picture also carry
 `pictureSha256`, hex). The approved importer refuses a package whose bytes do not match the catalog hash and the
-release ledger. Extra catalog fields (`folder`, `kind`, `main`, `license`, `avatars`) are for people and tools. Picture
-bytes are not part of the protected install.
+release ledger. Extra catalog fields such as `author.githubUrl`, `creator`, `sourceRepository` and `publisher`
+are for display. Picture bytes are not part of the protected install.
 
 ## Format rules the scripts check
 

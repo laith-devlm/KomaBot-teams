@@ -18,5 +18,11 @@
     "seo-growth",
     "video-editor"
   ],
-  "featured": []
+  "featured": [],
+  "creatorCredits": {
+    "news-radar": {
+      "name": "Laith Ghaleb",
+      "github": "laith-devlm"
+    }
+  }
 }

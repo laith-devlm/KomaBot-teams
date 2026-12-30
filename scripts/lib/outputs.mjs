@@ -9,6 +9,11 @@ import { GENERATED_MARK, LIMITS, README_MARK, REQUIRED_SECTIONS } from "./rules.
 const bytes = (value) => Buffer.byteLength(value, "utf8");
 const list = (values) => values.map((value) => `- ${value}`).join("\n");
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const LIBRARY_REPOSITORY = { name: "KomaBot-teams", url: "https://github.com/laith-devlm/KomaBot-teams" };
+const withGitHubProfile = (author) => ({
+  ...author,
+  ...(author.github ? { githubUrl: `https://github.com/${author.github}` } : {}),
+});
 
 /** The skills a v1 playbook can carry: every bot's list within 20, and 20 skills in all. */
 function inlineSkills(folder) {
@@ -151,7 +156,7 @@ export function readmeText(folder) {
  * `sha256` holds the hex SHA-256 of the generated package and team file, so a reader can check that what it
  * installs is byte for byte what was reviewed at the commit it fetched.
  */
-export function catalogEntry(folder, { tier, featured, sha256, pictures = {} }) {
+export function catalogEntry(folder, { tier, featured, sha256, pictures = {}, creator }) {
   const { def, slug } = folder;
   return {
     slug, version: def.release, tier, ...(featured ? { featured: true } : {}),
@@ -161,7 +166,10 @@ export function catalogEntry(folder, { tier, featured, sha256, pictures = {} }) 
     skills: folder.skills.map((skill) => `teams/${slug}/skills/${skill.name}/SKILL.md`),
     requires: { apps: def.requirements.apps.map((app) => app.label) },
     folder: `teams/${slug}`, kind: folder.kind, main: `teams/${slug}/${folder.main}`, license: def.license,
-    author: { name: def.author.name, ...(def.author.github ? { github: def.author.github } : {}) },
+    author: withGitHubProfile(def.author),
+    ...(creator ? { creator: withGitHubProfile(creator) } : {}),
+    sourceRepository: folder.sourceRepository ?? LIBRARY_REPOSITORY,
+    publisher: "KomaBot Teams",
     sha256,
     avatars: def.agents.map((agent) => ({
       key: agent.key, name: agent.name, color: agent.appearance.color,

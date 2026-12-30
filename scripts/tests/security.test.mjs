@@ -60,7 +60,7 @@ describe("legitimate templates still work", () => {
     assert.ok(meta.routines.every((r) => r.enabledAfterInstall === false));
     const entry = JSON.parse(read(root, "catalog.json")).teams[0];
     assert.equal(entry.tier, "community");
-    assert.deepEqual(entry.author, { name: "Test Contributor", github: "test-contributor" });
+    assert.deepEqual(entry.author, { name: "Test Contributor", github: "test-contributor", githubUrl: "https://github.com/test-contributor" });
   });
   it("all 12 templates in this repository pass, are official and have hashes that match their files", () => {
     const { errors, templates } = validate(REPO);
@@ -69,6 +69,9 @@ describe("legitimate templates still work", () => {
     assert.deepEqual(checkRepository(REPO).problems, []);
     const catalog = JSON.parse(read(REPO, "catalog.json"));
     assert.equal(catalog.teams.length, 12);
+    assert.deepEqual(catalog.teams.find((t) => t.slug === "news-radar").creator, {
+      name: "Laith Ghaleb", github: "laith-devlm", githubUrl: "https://github.com/laith-devlm",
+    });
     for (const t of catalog.teams) {
       assert.equal(t.tier, "official", t.slug);
       assert.equal(t.sha256.package, sha256(read(REPO, t.package)), t.slug);
